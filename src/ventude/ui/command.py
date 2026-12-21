@@ -817,7 +817,14 @@ class CommandEngine(QObject):
         return f"Não deu: {message}"
 
     def _shortcut(self, kind: str, target: str, name: str) -> str:
-        ok, error = launcher.open_target(kind, target)
+        indexer_ = getattr(self.ctx, "indexer", None)
+        ok, error, kind, target = launcher.open_or_find(
+            kind,
+            target,
+            name,
+            find_app=getattr(indexer_, "find_app", None),
+            retarget=getattr(self.ctx.store, "retarget", None),
+        )
         if ok:
             self._remember(kind if kind in KIND_LABELS else "app", name, target)
         return f"Abrindo {name}" if ok else f"Não deu para abrir: {error}"

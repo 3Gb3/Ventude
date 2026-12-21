@@ -1,0 +1,4 @@
+[env]
+# Ver build/boringssl-noasm.cmake. O CMake (e o LLVM, para o bindgen) precisam estar no PATH:
+# rode `.\dev.ps1 build` (acha os do Visual Studio Build Tools) ou ponha-os no PATH.
+CMAKE_TOOLCHAIN_FILE = { value = "build/boringssl-noasm.cmake", relative = true }

@@ -1,6 +1,6 @@
-# A cada push na main: testa, gera o Ventude.exe e o instalador num Windows real
-# e publica uma Release. A primeira de cada linha X.Y é a versão do pyproject
-# (ex.: 1.1.0); as seguintes sobem só o último número (1.1.1, 1.1.2...).
+# A cada push na main: testa o workspace em Rust, compila o Ventude.exe e o explorador num Windows
+# real, monta o instalador e publica uma Release. A primeira de cada linha X.Y é a versão do
+# rust/Cargo.toml (ex.: 3.0.0); as seguintes sobem só o último número (3.0.1, 3.0.2...).
 name: Release
 
 on:
@@ -19,34 +19,51 @@ jobs:
   windows:
     if: github.ref == 'refs/heads/main'
     runs-on: windows-latest
-    timeout-minutes: 30
+    timeout-minutes: 60
+    env:
+      # O wreq (limites das IAs) compila a BoringSSL: CMake e LLVM já vêm na imagem do Windows; o
+      # assembly fica desligado (rust/build/boringssl-noasm.cmake), então não precisa de NASM.
+      LIBCLANG_PATH: C:\Program Files\LLVM\bin
     steps:
       - uses: actions/checkout@v4
         with:
           fetch-depth: 0
 
-      - uses: astral-sh/setup-uv@v6
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          components: clippy
 
-      - name: Dependências
-        run: uv sync --frozen --python 3.12
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: rust
 
-      - name: Lint e testes
-        env:
-          QT_QPA_PLATFORM: offscreen
+      - name: Testes e clippy
+        working-directory: rust
         run: |
-          uv run ruff check
-          uv run pytest -q
+          cargo test --workspace
+          cargo clippy --workspace --all-targets -- -D warnings
 
       - name: Versão
         id: version
         shell: pwsh
         run: |
-          $version = (uv run python scripts/stamp_version.py ${{ github.sha }}).Trim()
+          $version = (./scripts/stamp_version.ps1).Trim()
           "version=$version" >> $env:GITHUB_OUTPUT
           Write-Host "Versão $version"
 
-      - name: Executável
-        run: uv run pyinstaller --noconfirm packaging/ventude.spec
+      - name: Executáveis
+        working-directory: rust
+        env:
+          VENTUDE_VERSION: ${{ steps.version.outputs.version }}
+        run: cargo build --release --locked -p ventude -p ventude-explorer
+
+      - name: Pasta do app
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force dist\Ventude | Out-Null
+          Copy-Item rust\target\release\ventude.exe dist\Ventude\Ventude.exe
+          Copy-Item rust\target\release\ventude-explorer.exe dist\Ventude\ventude-explorer.exe
+          Get-ChildItem dist\Ventude | Format-Table Name, Length
 
       - name: Teste do executável
         shell: pwsh
@@ -59,11 +76,8 @@ jobs:
           if (Test-Path $log) { Get-Content $log }
           if ($p.HasExited) { throw "O Ventude.exe fechou sozinho (código $($p.ExitCode))" }
           Stop-Process -Id $p.Id -Force
-          if (-not (Select-String -Path $log -Pattern "iniciado" -Quiet)) { throw "O log não registrou a inicialização" }
-          if (Select-String -Path $log -Pattern "Traceback" -Quiet) { throw "Erro no log do Ventude" }
-          if (-not (Select-String -Path $log -Pattern "claude.ai/grok.com: curl_cffi" -Quiet)) {
-            Write-Host "::warning::O curl_cffi não carregou no executável: claude.ai e grok.com podem ser barrados pelo Cloudflare"
-          }
+          if (-not (Select-String -Path $log -Pattern "Ventude ${{ steps.version.outputs.version }} iniciado" -Quiet)) { throw "O log não registrou a inicialização desta versão" }
+          if (Select-String -Path $log -Pattern "panicked" -Quiet) { throw "Pânico no log do Ventude" }
 
       - name: Instalador
         shell: pwsh

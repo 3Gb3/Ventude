@@ -22,7 +22,7 @@ from ventude.core.config import LOCK_MAX_MIN, LOCK_PRESETS_MIN, MODULES, Setting
 from ventude.core.paths import app_data_dir
 from ventude.limits import claude, codex, copilot, cursor, grok
 from ventude.limits.model import PROVIDERS
-from ventude.services import system
+from ventude.services import explorer, system
 from ventude.services.news import FEEDS
 from ventude.ui import icons, theme
 from ventude.ui.context import AppContext
@@ -468,10 +468,20 @@ class SettingsPage(Page):
                 self.replace_start,
             )
         )
-        self.dock_mode = combo(DOCK_MODE_OPTIONS, s.dock_mode)
-        self.dock_mode.currentIndexChanged.connect(
-            lambda: self._set(dock_mode=self.dock_mode.currentData())
+        self.own_explorer = self._switch(s.own_explorer, "own_explorer")
+        self.own_explorer.setEnabled(explorer.available())
+        body.addWidget(
+            setting_row(
+                "Explorador do Ventude",
+                'Pastas e "Mostrar na pasta" abrem no explorador próprio (abas, visualização, '
+                "Terminal e Claude Code no menu)."
+                if explorer.available()
+                else "Compile rust/apps/ventude-explorer para usar o explorador próprio.",
+                self.own_explorer,
+            )
         )
+        self.dock_mode = combo(DOCK_MODE_OPTIONS, s.dock_mode)
+        self.dock_mode.currentIndexChanged.connect(lambda: self._set(dock_mode=self.dock_mode.currentData()))
         body.addWidget(
             setting_row(
                 "Modo da Doca",

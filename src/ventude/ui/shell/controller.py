@@ -738,7 +738,13 @@ class ShellController(QObject):
         elif kind == "url":
             ok, error = launcher.open_target("url", target)
         else:
-            ok, error = launcher.open_target(kind if kind in ("folder", "file") else "app", target)
+            ok, error, kind, target = launcher.open_or_find(
+                kind if kind in ("folder", "file") else "app",
+                target,
+                label_text,
+                find_app=getattr(getattr(self.ctx, "indexer", None), "find_app", None),
+                retarget=getattr(self.ctx.store, "retarget", None),  # type: ignore[attr-defined]
+            )
         if not ok:
             self.ctx.tray_message.emit("Não deu para abrir", f"{label_text}: {error}")  # type: ignore[attr-defined]
             return False

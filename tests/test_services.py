@@ -92,6 +92,36 @@ def test_launcher_helpers(tmp_path):
     assert not ok and message
 
 
+def test_launcher_opens_store_apps_and_moved_shortcuts(monkeypatch, store, tmp_path):
+    """Claude (MSIX) fixado/recente: o AppID não é caminho, abre por shell:AppsFolder."""
+    opened: list[list[str]] = []
+    monkeypatch.setattr(launcher.subprocess, "Popen", lambda args, **_kw: opened.append(args))
+    assert launcher.looks_like_app_id("Claude_pzs8sxrjxfjjc!Claude")
+    assert launcher.looks_like_app_id("Microsoft.Windows.Explorer")
+    assert not launcher.looks_like_app_id(r"C:\Apps\Claude.lnk") and not launcher.looks_like_app_id("app.exe")
+    assert launcher.is_valid("uwp", "Claude_pzs8sxrjxfjjc!Claude")
+
+    assert launcher.open_target("uwp", "Claude_pzs8sxrjxfjjc!Claude") == (True, "")
+    assert launcher.open_target("app", "Claude_pzs8sxrjxfjjc!Claude") == (True, "")  # fixado antigo
+    assert opened == [["explorer.exe", "shell:AppsFolder\\Claude_pzs8sxrjxfjjc!Claude"]] * 2
+
+    # Atalho que sumiu depois de uma atualização: acha o app pelo nome, abre e conserta o fixado.
+    old = str(tmp_path / "AnthropicClaude" / "app-1.0" / "Claude.lnk")
+    store.add_pin("start", "app", "Claude", old)
+    store.record_launch("app", "Claude", old)
+    found = Obj(name="Claude", kind="uwp", path="Claude_pzs8sxrjxfjjc!Claude")
+    ok, error, kind, target = launcher.open_or_find(
+        "app", old, "Claude", find_app=lambda n: found if n == "Claude" else None, retarget=store.retarget
+    )
+    assert (ok, error, kind, target) == (True, "", "uwp", "Claude_pzs8sxrjxfjjc!Claude")
+    assert [(p.kind, p.target) for p in store.pins("start")] == [("uwp", "Claude_pzs8sxrjxfjjc!Claude")]
+    assert [launch.target for launch in store.launches()] == ["Claude_pzs8sxrjxfjjc!Claude"]
+
+    # Sem app com esse nome, o erro continua claro.
+    ok, error, _k, _t = launcher.open_or_find("app", old, "Sumiu", find_app=lambda n: None)
+    assert not ok and error == launcher.MISSING
+
+
 class Obj:
     def __init__(self, **kw):
         self.__dict__.update(kw)
@@ -246,3 +276,35 @@ def test_weather_rain_soon_and_ip_location():
     ipwho = parse_ip_location({"success": True, "city": "Porto", "latitude": 41.1, "longitude": -8.6})
     assert ipwho.lon == -8.6
     assert parse_ip_location({"success": False}) is None and parse_ip_location({"loc": "1,2"}) is None
+
+
+def test_own_explorer_reveals_and_opens_folders(tmp_path, monkeypatch):
+    import sys
+
+    from ventude.services import explorer
+
+    exe = tmp_path / "ventude-explorer.exe"
+    exe.write_text("")
+    folder = tmp_path / "pasta"
+    folder.mkdir()
+    file = folder / "a.txt"
+    file.write_text("x")
+    calls = []
+    monkeypatch.setenv("VENTUDE_EXPLORER", str(exe))
+    monkeypatch.setattr(explorer, "_searched", False)
+    monkeypatch.setattr(sys, "platform", "win32")
+    monkeypatch.setattr(explorer.subprocess, "Popen", lambda args, **_kw: calls.append(args))
+    explorer.configure(True)
+    try:
+        assert explorer.find() == str(exe) and explorer.active()
+        assert explorer.reveal(str(file)) == (True, "")
+        assert calls[-1] == [str(exe), "--select", str(file)]
+        assert explorer.open_folder(str(folder)) == (True, "")
+        assert calls[-1] == [str(exe), str(folder)]
+        assert explorer.open_folder(str(file)) is None  # arquivo: não é pasta
+        assert explorer.reveal(str(tmp_path / "sumiu.txt")) is None  # não existe: fica com o Windows
+        explorer.configure(False)
+        assert explorer.reveal(str(file)) is None and explorer.open_folder(str(folder)) is None
+    finally:
+        explorer.configure(True)
+        monkeypatch.setattr(explorer, "_searched", False)

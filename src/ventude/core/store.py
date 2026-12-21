@@ -389,6 +389,18 @@ class Store:
         with self._lock, self._db:
             self._db.executemany("UPDATE pins SET position=? WHERE id=?", list(enumerate(ids)))
 
+    def retarget(self, old_target: str, kind: str, new_target: str) -> None:
+        """O app mudou de endereço (atalho novo, virou pacote da Loja): fixados, atalhos e recentes
+        passam a apontar para o novo. Onde o novo já existe, o antigo só sai."""
+        old, new = old_target.strip(), new_target.strip()
+        if not old or not new or old.lower() == new.lower():
+            return
+        with self._lock, self._db:
+            for table in ("pins", "shortcuts", "launches"):
+                update = f"UPDATE OR IGNORE {table} SET kind=?, target=? WHERE target=?"
+                self._db.execute(update, (kind, new, old))
+                self._db.execute(f"DELETE FROM {table} WHERE target=?", (old,))
+
     def move_pin_first(self, pin_id: int) -> None:
         rows = self._all("SELECT place FROM pins WHERE id=?", (pin_id,))
         if rows:

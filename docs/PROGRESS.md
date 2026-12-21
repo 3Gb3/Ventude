@@ -1,5 +1,10 @@
 # Progresso
 
+## Roadmap
+
+- [ ] **Migração completa para Rust** (em andamento; plano e fases em `docs/RUST.md`).
+- [ ] **Gerenciador de tarefas próprio**: no lugar do Gerenciador de Tarefas do Windows. Ainda sem desenho de como vai funcionar.
+
 ## Iniciar mais completo, Notificações, tela de bloqueio e Windows 3×
 
 - [x] **Em segundo plano no Iniciar**: os apps da bandeja saíram dos Controles da ilha e viraram uma página do Lançador (grade com nome; clique abre, botão direito: abrir local, fechar, encerrar; atalho para a bandeja do Windows).
@@ -14,12 +19,23 @@
 - [x] **Notificações do Windows** na mesma tela (ajuste, ligado por padrão): `UserNotificationListener` do WinRT, relido a cada 6 s (2 s com a tela aberta), porque o evento de "mudou" não funciona para apps sem pacote da Loja. Agrupadas pelo app, com o ícone real; clique abre o app, X/Limpar apagam também da central do Windows. Sem permissão, aparece "Liberar as notificações do Windows ›". Conferido nesta máquina: acesso permitido e leitura com texto e ícone.
 - [x] **Luz noturna direto**: a tecla dos Controles liga/desliga regravando o estado no CloudStore do registro (HKCU). Com formato desconhecido, nada é gravado e abre as Configurações.
 - [x] **Ícone do Ventude** em Em segundo plano: o desenhado na hora (o Windows guarda uma foto antiga do ícone da bandeja).
+- [x] **"O caminho não existe mais" na busca**: apps da Loja/MSIX fixados ou recentes (Claude, Bloco de notas, Configurações, Explorador) eram abertos como se o AppID fosse um caminho. Agora abrem por `shell:AppsFolder`, e um fixado cujo atalho sumiu (app atualizado, mudou de pasta ou virou pacote da Loja) é achado pelo nome entre os apps instalados, aberto e consertado no banco.
+
+- [x] **Explorador de arquivos do Ventude (Rust)**: app próprio em `rust/apps/ventude-explorer` (Slint, renderização por software): abas, Início, lista/grade com miniaturas, prévia, menu de contexto do Windows com ações do Ventude, renomear, busca, arrastar e soltar com outros programas. Abre em ~0,3 s com 40–65 MB. "Mostrar na pasta" e abrir pastas passam por ele (Ajustes > Ventude Shell > Explorador do Ventude); sem o .exe compilado, continua o Explorer do Windows.
+- [x] **Pasta privativa no explorador**: item na lateral com senha (definida na primeira vez), conteúdo cifrado em `%APPDATA%\Ventude\privado` (Argon2id + AES-256-GCM; nomes também cifrados). Guarda arrastando, por Adicionar, Ctrl+V ou "Guardar na pasta privativa" no menu, e oferece apagar os originais. Dentro: abrir (cópia temporária apagada ao bloquear), restaurar, salvar cópia, renomear, nova pasta, excluir, prévia de texto, trocar a senha. Tranca no botão, após 5 min sem uso e ao fechar. Senha esquecida não tem recuperação.
+- [x] **Menus e confirmações próprios no explorador**: o botão direito abre o menu do Ventude (barra de ícones no topo, linhas com ícone e atalho, submenus Exibir/Ordenar, perigosos em vermelho) em arquivos, fundo da pasta, lateral, discos e Lixeira; "Mais opções do Windows" (ou Shift + botão direito) abre o menu clássico. Confirmações próprias para Lixeira (com "Não perguntar de novo"), excluir de vez, esvaziar a Lixeira, conflito ao colar (Pular, Manter os dois, Substituir), tentar como administrador e avisos de falha. Copiar/mover/excluir sem as janelas do Windows, com progresso e Cancelar no próprio explorador.
+- [x] **Ícone do explorador**: pasta com o tornado do Ventude no .exe e na barra de tarefas (`scripts/make_explorer_icon.py` gera o `.ico`).
+- [x] **Núcleo em Rust**: configurações tipadas (todos os campos e regras do `Settings`) e catálogo de apps (categorias, sementes do Iniciar, itens do sistema) portados, com testes.
+- [x] **Ilha em Rust (prévia)**: `rust/apps/ventude` sobre uma plataforma própria do Slint com janelas em camadas (transparência real, clique atravessando, sem roubar o foco). Pílula com data e hora; painel com Início, IAs (Claude), Agenda e Tarefas lendo o mesmo banco. 37 MB de memória (5 MB privada). Não abre junto com o Ventude em Python. Detalhes e o que falta em `docs/RUST.md`.
+- [x] **Migração para Rust começou** (`rust/`, plano em `docs/RUST.md`): núcleo (banco, segredos, calculadora, busca), camada do Windows e limites das IAs. O do Claude já funciona em Rust **sem WebView2**: o `wreq` imita o Chrome como o `curl_cffi`. 39 testes em `cargo test`.
 
 ### A validar no seu PC
 
 - Luz noturna ligando e desligando pela tecla dos Controles (não foi acionada de verdade aqui, só a leitura do estado).
 - Bloqueio por inatividade e o bloqueio do Windows logo depois do primeiro toque (vídeo no navegador não deve bloquear).
 - Windows 3× com e sem "Tecla Windows abre o Lançador" (sem ele, os dois primeiros toques abrem e fecham o Iniciar do Windows).
+- Explorador do Ventude no dia a dia: pastas de rede, discos externos, arquivos grandes e o menu de contexto com seus programas (7-Zip, VS Code...).
+- Pasta privativa: arrastar do Explorer do Windows para dentro, abrir um arquivo de lá com o app padrão e o bloqueio sozinho depois de 5 minutos (criar, senha errada, guardar, apagar originais, renomear, excluir, restaurar e trocar a senha foram conferidos na tela).
 
 ## Ajustes da 3.0 (Calma): tela cheia, Doca e busca no PC inteiro
 

@@ -420,6 +420,11 @@ def open_location(path: str) -> tuple[bool, str]:
         from ventude.services.winutil import lnk_target
 
         target = lnk_target(target) or target
+    from ventude.services import explorer
+
+    own = explorer.reveal(target)
+    if own is not None:
+        return own
     try:
         subprocess.Popen(["explorer.exe", f"/select,{os.path.normpath(target)}"])
     except OSError as exc:

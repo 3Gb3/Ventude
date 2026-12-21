@@ -1,0 +1,26 @@
+[package]
+name = "ventude-explorer"
+description = "Explorador de arquivos do Ventude"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+rust-version.workspace = true
+
+[[bin]]
+name = "ventude-explorer"
+path = "src/main.rs"
+
+[dependencies]
+ventude-core.workspace = true
+ventude-win.workspace = true
+slint.workspace = true
+notify.workspace = true
+imagesize.workspace = true
+log.workspace = true
+serde_json.workspace = true
+zeroize.workspace = true
+
+[build-dependencies]
+slint-build.workspace = true
+# Ícone do .exe (recurso do Windows).
+embed-resource = "3"

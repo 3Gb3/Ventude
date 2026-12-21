@@ -754,6 +754,8 @@ def launch(item: Entry) -> tuple[bool, str]:
     try:
         if item.kind == "uwp":
             subprocess.Popen(["explorer.exe", f"shell:AppsFolder\\{item.path}"])
+        elif item.kind == "folder" and (own := _open_folder(item.path)) is not None:
+            return own
         elif sys.platform == "win32":
             os.startfile(item.path)  # type: ignore[attr-defined]
         else:  # pragma: no cover
@@ -763,8 +765,19 @@ def launch(item: Entry) -> tuple[bool, str]:
     return True, ""
 
 
+def _open_folder(path: str) -> tuple[bool, str] | None:
+    from ventude.services import explorer
+
+    return explorer.open_folder(path)
+
+
 def reveal(path: str) -> tuple[bool, str]:
     """Abre o Explorer na pasta do arquivo, com ele selecionado."""
+    from ventude.services import explorer
+
+    own = explorer.reveal(path)
+    if own is not None:
+        return own
     try:
         if sys.platform == "win32":
             subprocess.Popen(["explorer.exe", f"/select,{path}"])
@@ -906,6 +919,14 @@ class Indexer(QObject):
     @property
     def projects(self) -> list[Entry]:
         return self.index.project_entries()
+
+    def find_app(self, name: str) -> Entry | None:
+        """App instalado com esse nome (atalho do menu Iniciar ou da Loja). Serve para reabrir um fixado
+        cujo atalho mudou de lugar, como acontece quando um app se atualiza ou vira pacote da Loja."""
+        key = name.strip().lower()
+        if not key:
+            return None
+        return next((a for a in self.apps if a.key == key or a.name.lower() == key), None)
 
     def search_files(self, text: str, limit: int = 6, kind_filter: str = "") -> list[Entry]:
         return search_index(self.index, text, limit, kind_filter)

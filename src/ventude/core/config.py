@@ -73,6 +73,7 @@ class Settings:
     lyrics_enabled: bool = True  # letra sincronizada (lrclib.net) no player do Início
     replace_taskbar: bool = False  # esconde a barra do Windows e mostra a barra de tarefas do Ventude
     replace_start_menu: bool = False  # tecla Windows e Win + S abrem a busca do Ventude
+    own_explorer: bool = True  # pastas e "Mostrar na pasta" abrem no explorador do Ventude (Rust)
     # ---------- Ventude Shell (2.0 e 3.0) ----------
     dock_mode: str = "esquivar"  # esquivar | sempre | oculta
     island_echo: bool = True  # hora nos outros monitores (Eco)

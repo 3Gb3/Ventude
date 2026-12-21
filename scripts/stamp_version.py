@@ -2,10 +2,11 @@
 
     python scripts/stamp_version.py [commit]
 
-A versão base vem do pyproject (ex.: 1.1.0). O primeiro build de uma linha X.Y
-publica exatamente a versão do pyproject; os seguintes sobem só o último número,
-olhando as tags vX.Y.* que já existem (1.1.0, 1.1.1, 1.1.2...).
-Escreve src/ventude/_build.py e imprime a versão.
+A versão base vem do workspace em Rust (rust/Cargo.toml, ex.: 3.0.0-alpha.1 -> 3.0.0);
+sem ele, do pyproject. O primeiro build de uma linha X.Y publica exatamente a versão base;
+os seguintes sobem só o último número, olhando as tags vX.Y.* que já existem
+(3.0.0, 3.0.1, 3.0.2...). Escreve src/ventude/_build.py e imprime a versão; o Release
+passa essa versão ao cargo em VENTUDE_VERSION.
 """
 
 from __future__ import annotations
@@ -20,7 +21,12 @@ ROOT = Path(__file__).resolve().parent.parent
 
 
 def base_version() -> tuple[int, int, int]:
-    raw = tomllib.loads((ROOT / "pyproject.toml").read_text(encoding="utf-8"))["project"]["version"]
+    cargo = ROOT / "rust" / "Cargo.toml"
+    if cargo.exists():
+        raw = tomllib.loads(cargo.read_text(encoding="utf-8"))["workspace"]["package"]["version"]
+        raw = raw.split("-", 1)[0]
+    else:
+        raw = tomllib.loads((ROOT / "pyproject.toml").read_text(encoding="utf-8"))["project"]["version"]
     parts = [int(p) for p in re.findall(r"\d+", raw)[:3]]
     while len(parts) < 3:
         parts.append(0)

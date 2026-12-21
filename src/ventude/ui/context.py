@@ -12,6 +12,7 @@ from ventude.core.config import LAYOUT_VERSION, Settings
 from ventude.core.store import Store
 from ventude.core.tasks import Tasks
 from ventude.limits.manager import Fetcher, LimitsManager
+from ventude.services import explorer
 from ventude.services.audio import AudioService
 from ventude.services.caffeine import CaffeineService
 from ventude.services.hardware import HardwareMonitor
@@ -71,6 +72,7 @@ class AppContext(QObject):
         super().__init__()
         self.store, self.tasks = store, tasks
         self.settings: Settings = store.load_settings()
+        explorer.configure(self.settings.own_explorer)
         self.media = media or MediaService(source=self.settings.media_source)
         self.media.set_source(self.settings.media_source)
         self.weather = WeatherService(store)
@@ -289,6 +291,7 @@ class AppContext(QObject):
             return updated
         self.settings = updated
         self.store.save_settings(updated)
+        explorer.configure(updated.own_explorer)
         self.media.set_source(updated.media_source)
         self.settings_changed.emit(updated)
         return updated
