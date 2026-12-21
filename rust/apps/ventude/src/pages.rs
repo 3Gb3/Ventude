@@ -300,9 +300,9 @@ impl App {
     pub fn sample_pages(&mut self) {
         let now = now_ts();
         let windows = std::env::var("WINDIR").unwrap_or_else(|_| r"C:\Windows".into());
-        self.pages.shelf.add_paths(&[windows.clone()], "drop", now);
+        self.pages.shelf.add_paths(std::slice::from_ref(&windows), "drop", now);
         self.pages.shelf.add_text("https://github.com/3Gb3/Ventude", "drop", now);
-        self.pages.shelf.add_text("#6EE7B7", "clip", now);
+        self.pages.shelf.add_text("#5EE6C1", "clip", now);
         self.pages.shelf.add_text("Reunião às 15h com o time\nlevar o relatório", "clip", now);
         self.add_shortcut("folder", &windows, "Windows");
         self.add_shortcut("url", "https://github.com", "GitHub");
@@ -662,7 +662,7 @@ impl App {
     }
 
     fn copy_item(&mut self, item: &ShelfItem) {
-        let ok = if item.is_path() { ventude_win::clipboard::set_files(&[item.value.clone()]) } else { ventude_win::clipboard::set_text(&item.value) };
+        let ok = if item.is_path() { ventude_win::clipboard::set_files(std::slice::from_ref(&item.value)) } else { ventude_win::clipboard::set_text(&item.value) };
         // O que o próprio Ventude copia não volta para a estante como "copiado".
         self.pages.clip_seq = ventude_win::clipboard::sequence();
         self.set_shelf_status(if !ok {

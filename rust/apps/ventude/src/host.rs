@@ -31,8 +31,10 @@ pub enum HostEvent {
     TrayMenu(i32, i32),
 }
 
+type EventHook = Rc<dyn Fn(HostEvent)>;
+
 thread_local! {
-    static HOOK: RefCell<Option<Rc<dyn Fn(HostEvent)>>> = const { RefCell::new(None) };
+    static HOOK: RefCell<Option<EventHook>> = const { RefCell::new(None) };
     static TASKBAR_CREATED: std::cell::Cell<u32> = const { std::cell::Cell::new(0) };
     static TRAY_TIP: RefCell<Option<String>> = const { RefCell::new(None) };
 }
@@ -90,7 +92,7 @@ fn icon() -> HICON {
         let Ok(instance) = GetModuleHandleW(None) else { return HICON::default() };
         let size = GetSystemMetrics(SM_CXSMICON);
         // Recurso 1 do .exe (ventude.rc).
-        LoadImageW(Some(instance.into()), PCWSTR(1 as *const u16), IMAGE_ICON, size, size, LR_DEFAULTCOLOR)
+        LoadImageW(Some(instance.into()), PCWSTR(std::ptr::dangling::<u16>()), IMAGE_ICON, size, size, LR_DEFAULTCOLOR)
             .map(|h| HICON(h.0))
             .unwrap_or_default()
     }

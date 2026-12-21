@@ -244,10 +244,13 @@ impl App {
             ui.on_toggle_quiet(|| with_app(App::toggle_quiet));
             ui.on_background_open(|key| with_app(move |app| app.background_open(&key)));
             ui.on_tool(|tool| {
-                let tool: &'static str = if tool == "ocr" { "ocr" } else { "color" };
                 with_app(move |app| {
                     app.dismiss_launcher();
-                    later(Duration::from_millis(220), move |app| app.start_tool(tool));
+                    match tool.as_str() {
+                        "controls" => later(Duration::from_millis(180), App::open_controls),
+                        "ocr" => later(Duration::from_millis(220), |app| app.start_tool("ocr")),
+                        _ => later(Duration::from_millis(220), |app| app.start_tool("color")),
+                    }
                 })
             });
             ui.set_unread(self.unread_total() as i32);

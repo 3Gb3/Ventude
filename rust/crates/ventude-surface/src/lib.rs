@@ -37,6 +37,9 @@ use windows::Win32::UI::Input::KeyboardAndMouse::*;
 use windows::Win32::UI::WindowsAndMessaging::*;
 use windows::core::{BOOL, w};
 
+/// Avisado quando a janela ganha ou perde o foco.
+type ActiveHook = Rc<dyn Fn(bool)>;
+
 const WM_WAKE: u32 = WM_APP + 0x51;
 /// `WM_MOUSELEAVE` (fica em Win32_UI_Controls, que não usamos para mais nada).
 const WM_MOUSELEAVE: u32 = 0x02A3;
@@ -200,7 +203,7 @@ pub struct Surface {
     buttons: Cell<u8>,
     activatable: Cell<bool>,
     active: Cell<bool>,
-    on_active: RefCell<Option<Rc<dyn Fn(bool)>>>,
+    on_active: RefCell<Option<ActiveHook>>,
     /// Metade alta de um caractere fora do BMP (emoji) que chegou em dois `WM_CHAR`.
     surrogate: Cell<u16>,
     /// Janela comum (sem camadas), pintada por BitBlt: o DWM só desenha miniaturas ao vivo
@@ -653,6 +656,7 @@ fn key_text(vk: VIRTUAL_KEY) -> Option<SharedString> {
         _ if held(VK_CONTROL) && !held(VK_MENU) && (0x30..=0x39).contains(&vk.0) => {
             return Some(SharedString::from(((vk.0 as u8) as char).to_string()));
         }
+        VK_OEM_COMMA if held(VK_CONTROL) && !held(VK_MENU) => return Some(SharedString::from(",")),
         _ => return None,
     };
     Some(key.into())

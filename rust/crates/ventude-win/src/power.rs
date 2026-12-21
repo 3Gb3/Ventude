@@ -150,23 +150,6 @@ pub fn keep_awake(on: bool) -> bool {
     unsafe { SetThreadExecutionState(flags).0 != 0 }
 }
 
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn matching_and_available() {
-        let keys = |v: Vec<&PowerAction>| v.iter().map(|a| a.key).collect::<Vec<_>>();
-        assert_eq!(keys(matching("reini")), vec!["restart", "update_restart"]);
-        assert_eq!(keys(matching("des")), vec!["shutdown", "update_shutdown"]);
-        assert!(matching("de").is_empty());
-        assert_eq!(matching("energia").len(), 8);
-        assert_eq!(available(false).len(), 6);
-        assert_eq!(available(true).len(), 8);
-        assert_eq!(by_key("lock").unwrap().title, "Bloquear o PC");
-    }
-}
-
 /// Segundos desde o último toque no teclado/mouse (de qualquer app).
 pub fn idle_seconds() -> f64 {
     use windows::Win32::System::SystemInformation::GetTickCount;
@@ -201,4 +184,21 @@ pub fn uptime_seconds() -> f64 {
 /// Regra pura do bloqueio sozinho.
 pub fn should_auto_lock(idle_s: f64, minutes: i64, busy: bool) -> bool {
     minutes > 0 && !busy && idle_s >= minutes as f64 * 60.0
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn matching_and_available() {
+        let keys = |v: Vec<&PowerAction>| v.iter().map(|a| a.key).collect::<Vec<_>>();
+        assert_eq!(keys(matching("reini")), vec!["restart", "update_restart"]);
+        assert_eq!(keys(matching("des")), vec!["shutdown", "update_shutdown"]);
+        assert!(matching("de").is_empty());
+        assert_eq!(matching("energia").len(), 8);
+        assert_eq!(available(false).len(), 6);
+        assert_eq!(available(true).len(), 8);
+        assert_eq!(by_key("lock").unwrap().title, "Bloquear o PC");
+    }
 }

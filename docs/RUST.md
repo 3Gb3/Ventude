@@ -1,15 +1,16 @@
-# Ventude em Rust: análise e plano
+# Ventude em Rust: como foi a migração
 
-Estado (17/12/2026): **fases 0 e 1 prontas, fase 2 avançada, fase 4 começada**. O explorador de arquivos em Rust já é usado pelo Ventude em Python e tem menus e confirmações próprios; o núcleo e os limites das IAs estão sendo portados; a ilha em Rust existe como **prévia** (ver "Ilha em Rust"). A versão em Python continua sendo a que você usa.
+Estado (21/12/2026): **migração concluída**. A versão 4.0.0 é só Rust: o código em Python (`src/ventude`, testes `pytest`, PyInstaller e os scripts de apoio) saiu do repositório. O que ficou desta análise serve de registro das decisões. A arquitetura atual está em [ARCHITECTURE.md](ARCHITECTURE.md).
 
 | Pasta (`rust/`) | O que tem | Testes |
 |---|---|---|
-| `crates/ventude-core` | pastas de dados, `ventude.db` (mesmo esquema), **configurações tipadas** (todos os campos do `Settings` do Python, mesmos padrões e limites), **catálogo de apps** (categorias, sementes do Iniciar, itens do sistema), segredos (DPAPI), formatação pt-BR, calculadora, pontuação da busca, cofre da pasta privativa (Argon2id + AES-256-GCM) | 20 |
-| `crates/ventude-win` | COM/STA, ícones e miniaturas reais, menu de contexto do Windows, `IFileOperation` silencioso com progresso, arrastar para fora (OLE) e soltar (`IDropTarget`), vidro/cantos/ícone da janela, pastas conhecidas, atalhos `.lnk`, área de transferência | 6 |
-| `crates/ventude-surface` | plataforma própria do Slint para a ilha: janelas em camadas (`UpdateLayeredWindowIndirect`) com transparência por pixel, clique atravessando o que é transparente, sem roubar o foco, DPI por monitor | 2 |
-| `crates/ventude-limits` | HTTP normal + "cara de Chrome" (`wreq`), modelo dos limites, leitura do que se cola do navegador (cURL/PowerShell/cabeçalhos), datas, **Claude** (Claude Code com renovação do login e claude.ai por sessionKey) | 16 |
+| `crates/ventude-core` | pastas de dados, `ventude.db` (mesmo esquema), ajustes tipados, catálogo de apps, segredos (DPAPI), formatação pt-BR, calculadora, busca, Estante, timer, notificações, cofre da pasta privativa | 33 |
+| `crates/ventude-win` | áudio, mídia, OCR, notificações, hardware, barra de tarefas, tecla Windows, energia, luz noturna, privacidade, ícones, menu de contexto, `IFileOperation`, arrastar e soltar, área de transferência, captura, DWM | 31 |
+| `crates/ventude-surface` | plataforma própria do Slint: janelas em camadas com transparência por pixel, clique atravessando, sem roubar o foco, DPI por monitor | 2 |
+| `crates/ventude-limits` | as 6 IAs (Claude, Antigravity, Codex, Copilot, Cursor, Grok), HTTP normal e com cara de Chrome (`wreq`), leitura do que se cola do navegador | 35 |
+| `crates/ventude-services` | clima, mercado, notícias, letras e atualização automática | 10 |
 | `apps/ventude-explorer` | o explorador (Slint) | 6 |
-| `apps/ventude` | a ilha (prévia) | — |
+| `apps/ventude` | ilha, Doca, Lançador, Controles, Ajustes, bloqueio, cortina, buraco negro, eco | 20 |
 
 Compilar: `rust\dev.ps1 build --release` (põe o CMake e o LLVM do Visual Studio Build Tools no PATH; o resto é `cargo` normal). Requisitos: Rust estável e Build Tools do VS 2022 com C++ (já trazem CMake e clang). **NASM não é necessário**: a BoringSSL do `wreq` compila sem assembly (`rust/build/boringssl-noasm.cmake`).
 
@@ -17,14 +18,13 @@ Compilar: `rust\dev.ps1 build --release` (põe o CMake e o LLVM do Visual Studio
 
 Dá. Todo recurso de hoje tem um caminho em Rust: o que o Python faz por `ctypes`/WinRT vira chamada direta pelo crate `windows` (da Microsoft, cobre Win32, COM e WinRT). Nenhum recurso precisa ser cortado, mas **três** mudam de natureza (ver "O que não fica igual") e o projeto é grande: ~38 mil linhas de Python, 43 `paintEvent`, 25 animações, 28 janelas sem moldura. Não é uma conversão arquivo por arquivo, é um app novo que reaproveita o mesmo banco e as mesmas regras.
 
-## Números de hoje (medidos nesta máquina, 17/12/2026)
+## Números (medidos nesta máquina)
 
-| | Python + PySide6 (2.1.0) | Rust (estimativa, a confirmar no piloto) |
+| | Python + PySide6 (2.1.0, 17/12/2026) | Rust (4.0.0, 21/12/2026) |
 |---|---|---|
-| Memória (working set) | 185 MB (103 MB privada) | 30–60 MB |
-| Instalado | 92 MB (PyInstaller) | 10–20 MB (um .exe) |
+| Memória (working set) | 185 MB (103 MB privada) | 85 MB (19 MB privada), ilha aberta |
+| Instalado | 92 MB (PyInstaller) | 48 MB (dois .exe, runtime do C embutido) |
 | Explorador (medido) | — | janela em 334 ms; 38–65 MB (13–19 MB privada) em pastas comuns, 61 MB (26 MB privada) no System32; .exe de 15 MB |
-| Ilha (medido, prévia) | — | 37 MB (5 MB privada), fechada ou aberta; .exe de 21 MB |
 | Abertura | interpretador + Qt | quase instantânea |
 | Varredura da busca | ~4 s, 1 thread | paralela (todas as threads) |
 
@@ -90,7 +90,7 @@ Além disso, os efeitos desenhados à mão (buraco negro, cortina, cascata do In
 - Disco: `%APPDATA%\Ventude\privado` com `cofre.json` (parâmetros do Argon2id e a chave mestra cifrada pela senha), `indice.bin` (nomes, pastas e datas, cifrado) e `dados\<id aleatório>` (conteúdo em blocos de 1 MiB, AES-256-GCM). Nada de nome ou conteúdo fica legível (conferido procurando o texto dos arquivos de teste no cofre).
 - Limites: **senha esquecida não tem recuperação**; sem miniaturas nem prévia de imagem lá dentro (só ícone do tipo e prévia de texto); não dá para arrastar para fora nem copiar/recortar (use Restaurar ou Salvar uma cópia); o app que abrir a cópia temporária pode guardar o nome dela nos recentes dele; em SSD, apagar o original não garante que os bytes antigos sumam do disco.
 
-**Ligado ao Ventude em Python**: "Mostrar na pasta" (Lançador, busca, Doca) e abrir pastas usam o explorador do Ventude quando o `ventude-explorer.exe` existe; Ajustes > Ventude Shell > "Explorador do Ventude" desliga. Sem o .exe, tudo continua no Explorer do Windows.
+**Ligado ao Ventude**: "Mostrar na pasta" (Lançador, busca, Doca) e abrir pastas usam o explorador do Ventude quando o `ventude-explorer.exe` existe; Ajustes > Ventude Shell > "Explorador do Ventude" desliga. Sem o .exe, tudo continua no Explorer do Windows.
 
 **Ainda não**: prévia de PDF e de vídeo, busca pelo índice do Ventude (filtros `img:`, `doc:`), Projetos com branch do git, Estante, Win + E. Abaixo, a proposta original completa.
 
@@ -107,22 +107,22 @@ Começar por ele em Rust serve de **piloto da pilha**: testa justamente o que é
 - **Integração**: "Mostrar na pasta" e o botão Explorador do Lançador abrem o do Ventude; Win + E opcional (o hook da tecla Windows já existe).
 - **Fora da primeira versão**: virar o gerenciador de pastas padrão do sistema (registro), celulares por MTP, FTP/rede avançada.
 
-## Ilha em Rust (prévia)
+## Ilha e Shell em Rust
 
-`rust\target\release\ventude.exe` (compilar com `rust\dev.ps1 build --release -p ventude`). Usa o mesmo `ventude.db` e as mesmas configurações do Python.
+Tudo o que a 3.0 em Python fazia está no `Ventude.exe`: pílula (hora, data, música com letra, clima, métricas, anéis, pontos de privacidade, volume na roda), painel com as 12 páginas em 8 abas, Controles, Estante e Atalhos (soltar arquivos, links, textos e cores), barra de comandos, Doca com prévias ao vivo, Lançador com busca, Em segundo plano e Notificações, Ajustes, tela de bloqueio, cortina de energia, buraco negro (Windows 3×), eco nos outros monitores, ícone na bandeja, atalho global, tela cheia, atualização automática e o canal local (o mesmo nome e formato do Python, então "Mostrar na pasta" do explorador e outras instâncias conversam com ele).
 
-- **Já faz**: pílula no topo do monitor escolhido em Ajustes com data e hora; abre ao passar o mouse (com o atraso de Ajustes) ou ao clicar e fecha ao sair (com o atraso de Ajustes), animando tamanho e cantos; abas Início, IAs, Agenda e Tarefas conforme os módulos ligados. Início: saudação com o nome, relógio grande, semana com bolinhas nos dias com compromisso, próximo compromisso, tarefas (marcar/desmarcar grava no banco) e os limites. IAs: limite do Claude com barras e anel, atualizando no intervalo de Ajustes e no botão. Agenda: próximos 14 dias. Acompanha troca de monitor/resolução.
-- **Conferido na tela** (fora da tela, sem roubar o foco): pílula, abrir pelo clique, fechar ao sair, as quatro abas, marcar tarefa.
-- **Ainda não**: os outros provedores de IA, mídia, clima, notificações, ícone na bandeja (por isso o × no painel fecha a prévia), esconder em tela cheia, reservar a área útil, Doca, Lançador, Controles, Ajustes e o resto do Shell.
-- **Não roda junto com o Ventude em Python**: as duas ilhas ficariam uma em cima da outra. Se o Python estiver aberto, a prévia avisa e não abre (`--junto` força).
+O que mudou de natureza, como avisado no começo:
+
+- **Menu clássico, UAC e seletor de pasta** continuam sendo do Windows (ver acima).
+- **Tela de senha**: a tela de bloqueio é do Ventude, mas a senha/PIN/Hello é do Windows (o primeiro toque chama o `LockWorkStation`).
+- **Efeitos** (mola, aurora, buraco negro, cortina) foram refeitos em Slint: iguais no espírito, não pixel a pixel.
+- **Rede Wi-Fi nos Controles**: no Windows 11 24H2 o nome da rede só aparece com a permissão de Localização ligada; sem ela, a tecla mostra "Conectado".
 
 ## Fases
 
 0. **Ferramentas** (feito): rustup + Build Tools do Visual Studio (C++), workspace Cargo em `rust/`, CI no GitHub Actions (`windows-latest`, testes + clippy sem avisos).
-1. **Explorador** (feito): piloto da pilha, aberto pelo Ventude em Python.
-2. **Núcleo sem interface** (em andamento): feitos store, segredos, rede, calculadora, pontuação da busca, configurações tipadas, catálogo de apps e o limite do Claude. Faltam índice/varredura da busca, os outros 5 provedores de limites, QR, clima/mercado/notícias.
-3. **Camada do Windows**: barra/área útil, hook, DWM, áudio, mídia, notificações, OCR, ícones, hardware.
-4. **Interface** (começada): ilha (pílula, painel, abas; prévia feita), depois o Shell (Doca, Lançador, Controles), bloqueio, cortina e efeitos.
-5. **Troca**: instalador com o .exe novo, atualizador, migração automática; o Python sai quando tudo da lista de recursos estiver conferido.
-
-Até a fase 5, a versão em Python continua sendo a que você usa.
+1. **Explorador** (feito): piloto da pilha.
+2. **Núcleo sem interface** (feito): banco, segredos, rede, busca, ajustes, catálogo, as 6 IAs, QR, clima, mercado, notícias, letras, atualização.
+3. **Camada do Windows** (feita): barra/área útil, hook, DWM, áudio, mídia, notificações, OCR, ícones, hardware, energia, privacidade.
+4. **Interface** (feita): ilha, Shell (Doca, Lançador, Controles), Ajustes, bloqueio, cortina e efeitos.
+5. **Troca** (feita na 4.0.0): instalador com os dois .exe, atualizador e os mesmos dados; o Python saiu do repositório. Quem tem a 2.1 ou a 3.0 instalada recebe a 4.0 pela atualização automática.

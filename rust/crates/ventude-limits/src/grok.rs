@@ -236,7 +236,7 @@ fn grpc_web_message(raw: &[u8]) -> Option<&[u8]> {
     None
 }
 
-fn first<'a>(fields: &'a BTreeMap<u64, Vec<Proto>>, field: u64) -> Option<&'a Proto> {
+fn first(fields: &BTreeMap<u64, Vec<Proto>>, field: u64) -> Option<&Proto> {
     fields.get(&field).and_then(|v| v.first())
 }
 

@@ -418,7 +418,7 @@ component PowerTile inherits Rectangle {
     callback clicked();
     height: 92px;
     border-radius: 14px;
-    background: root.item.armed ? #F27A7A26 : touch.has-hover ? T.surface3 : T.surface2;
+    background: root.item.armed ? #F57B8326 : touch.has-hover ? T.surface3 : T.surface2;
     border-width: 1px;
     border-color: root.item.armed ? T.danger : T.hairline;
     VerticalLayout {
@@ -574,7 +574,7 @@ export component Launcher inherits Window {
                     border-radius: 14px;
                     background: T.surface;
                     border-width: 1px;
-                    border-color: field.has-focus ? #6EE7B755 : T.hairline;
+                    border-color: field.has-focus ? #5EE6C155 : T.hairline;
                     HorizontalLayout {
                         padding-left: 14px;
                         padding-right: 8px;
@@ -594,7 +594,7 @@ export component Launcher inherits Window {
                                 font-size: 14.5px;
                                 vertical-alignment: center;
                                 single-line: true;
-                                selection-background-color: #6EE7B755;
+                                selection-background-color: #5EE6C155;
                                 edited => {
                                     root.edited(self.text);
                                 }
@@ -996,15 +996,9 @@ export component Launcher inherits Window {
                         width: 6px;
                     }
                     FooterButton {
-                        icon: "pipette";
+                        icon: "sliders";
                         clicked => {
-                            root.tool("color");
-                        }
-                    }
-                    FooterButton {
-                        icon: "scan";
-                        clicked => {
-                            root.tool("ocr");
+                            root.tool("controls");
                         }
                     }
                     Rectangle {

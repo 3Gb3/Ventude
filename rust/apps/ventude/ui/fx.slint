@@ -14,9 +14,9 @@ component Switch inherits Rectangle {
     border-radius: self.height / 2;
     background: T.ink;
     border-width: 1px;
-    border-color: root.on ? #6EE7B755 : T.hairline;
+    border-color: root.on ? #5EE6C155 : T.hairline;
     drop-shadow-blur: 28 * root.scale;
-    drop-shadow-color: root.on ? #6EE7B733 : #00000066;
+    drop-shadow-color: root.on ? #5EE6C133 : #00000066;
     animate border-color, drop-shadow-color { duration: 260ms; }
     knob := Rectangle {
         width: parent.height - 16 * root.scale;
@@ -24,7 +24,7 @@ component Switch inherits Rectangle {
         border-radius: self.width / 2;
         y: 8 * root.scale;
         x: root.on ? parent.width - self.width - 8 * root.scale : 8 * root.scale;
-        background: root.error ? T.danger : root.on ? T.accent : T.surface3;
+        background: root.error ? T.danger : root.on ? T.brand : T.surface3;
         animate x { duration: 320ms; easing: cubic-bezier(0.34, 1.56, 0.64, 1); }
         animate background { duration: 260ms; }
         Image {
@@ -115,9 +115,9 @@ export component Curtain inherits Window {
                     width: parent.width + 36px;
                     height: parent.height + 36px;
                     border-radius: self.height / 2;
-                    background: #6EE7B722;
+                    background: #5EE6C122;
                     border-width: 2px;
-                    border-color: #6EE7B766;
+                    border-color: #5EE6C166;
                     opacity: root.breath;
                 }
                 Switch {
@@ -200,7 +200,7 @@ export component Curtain inherits Window {
         background: #E8FFF6;
         opacity: 0.85;
         drop-shadow-blur: 18px;
-        drop-shadow-color: #6EE7B7AA;
+        drop-shadow-color: #5EE6C1AA;
     }
 
     // Outros monitores: só um interruptor pequeno, espelhando o estado.

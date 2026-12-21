@@ -239,9 +239,11 @@ impl Dropped {
     }
 }
 
+/// O arrasto entrou (com o que vem) ou se mexeu: ponto de tela (pixels físicos). `false` recusa ali.
+pub type OverFn = Box<dyn Fn(&Dropped, i32, i32) -> bool>;
+
 pub struct AnyDropCallbacks {
-    /// O arrasto entrou (com o que vem) ou se mexeu: ponto de tela (pixels físicos). `false` recusa ali.
-    pub over: Box<dyn Fn(&Dropped, i32, i32) -> bool>,
+    pub over: OverFn,
     pub leave: Box<dyn Fn()>,
     pub dropped: Box<dyn Fn(Dropped, i32, i32)>,
 }

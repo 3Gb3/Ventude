@@ -548,7 +548,28 @@ impl App {
         self.dock_clicked(index, &key, new_instance);
     }
 
+    /// Controles abertos ou fechados: o botão da ponta da Doca acompanha.
+    pub fn dock_controls_state(&self, open: bool) {
+        for w in &self.dock.wins {
+            w.ui.set_controls_open(open);
+        }
+    }
+
     fn dock_end(&mut self, page: &str) {
+        if page == "controls" {
+            let open = self.ui().is_some_and(|u| u.get_expanded() && u.get_controls());
+            if open {
+                if let Some(ui) = self.ui() {
+                    ui.invoke_close_panel();
+                }
+            } else {
+                if self.launcher.visible() {
+                    self.dismiss_launcher();
+                }
+                self.open_controls();
+            }
+            return;
+        }
         if self.launcher.visible() && self.launcher.page() == page {
             self.dismiss_launcher();
         } else {

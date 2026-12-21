@@ -46,7 +46,7 @@ component SlotButton inherits Rectangle {
         width: parent.width - 4px;
         height: parent.height - 8px;
         border-radius: 11px;
-        background: touch.pressed ? T.halo-press : touch.has-hover ? #FFFFFF14 : root.item.flash ? #F4C15233 : transparent;
+        background: touch.pressed ? T.halo-press : touch.has-hover ? #FFFFFF14 : root.item.flash ? #F6C35B33 : transparent;
         animate background { duration: 120ms; }
     }
 
@@ -171,6 +171,8 @@ export component Dock inherits Window {
     in property <int> pinned-count;
     in property <bool> slid;
     in property <bool> launcher-open;
+    // Controles da ilha abertos (o botão da ponta fica realçado; clicar de novo recolhe).
+    in property <bool> controls-open;
     in property <string> launcher-page;
     in property <bool> unread;
     in property <string> bouncing;
@@ -201,7 +203,7 @@ export component Dock inherits Window {
 
     property <int> count: root.slots.length;
     property <bool> has-separator: root.pinned-count > 0 && root.pinned-count < root.count;
-    property <length> ends-w: 13px + 30px * 2 + 2px;
+    property <length> ends-w: 13px + 30px * 3 + 2px * 2;
     property <length> start-w: 40px + 13px;
     property <length> room: root.width - 160px - root.ends-w - root.start-w;
     property <length> slot-size: root.count == 0 ? 42px : Math.max(34px, Math.min(42px, root.room / root.count));
@@ -214,7 +216,7 @@ export component Dock inherits Window {
         animate y { duration: 240ms; easing: cubic-bezier(0.2, 0.8, 0.2, 1); }
         animate width { duration: 160ms; easing: ease-out; }
         border-radius: 23px;
-        background: #0C0D10F0;
+        background: #08090DF0;
         border-width: 1px;
         border-color: T.hairline;
         drop-shadow-blur: 18px;
@@ -312,6 +314,16 @@ export component Dock inherits Window {
                 }
             }
             EndButton {
+                icon: "sliders";
+                active: root.controls-open;
+                clicked => {
+                    root.end-clicked("controls");
+                }
+            }
+            Rectangle {
+                width: 2px;
+            }
+            EndButton {
                 icon: "chevron-up";
                 active: root.launcher-open && root.launcher-page == "background";
                 clicked => {
@@ -340,7 +352,7 @@ export component Dock inherits Window {
         x: Math.max(4px, Math.min(root.width - self.width - 4px, self.slot-x + root.slot-size / 2 - self.width / 2));
         y: 48px - self.height - 6px;
         border-radius: 13px;
-        background: #0C0D10F2;
+        background: #08090DF2;
         border-width: 1px;
         border-color: T.hairline;
         name := Text {

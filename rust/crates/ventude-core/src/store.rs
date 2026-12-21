@@ -692,8 +692,8 @@ mod tests {
     #[test]
     fn settings_cache_secrets_events_tasks() {
         let (_dir, s) = store();
-        s.set_setting("theme", &serde_json::json!({"accent": "#6EE7B7"})).unwrap();
-        assert_eq!(s.setting("theme").unwrap().unwrap()["accent"], "#6EE7B7");
+        s.set_setting("theme", &serde_json::json!({"accent": "#5EE6C1"})).unwrap();
+        assert_eq!(s.setting("theme").unwrap().unwrap()["accent"], "#5EE6C1");
         s.cache_set("k", &serde_json::json!([1, 2]), 60.0).unwrap();
         assert_eq!(s.cache_get("k", false).unwrap().unwrap(), serde_json::json!([1, 2]));
         s.cache_set("old", &serde_json::json!(1), -1.0).unwrap();

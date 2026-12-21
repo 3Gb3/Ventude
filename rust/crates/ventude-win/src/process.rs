@@ -130,7 +130,7 @@ pub fn exe_description(path: &str) -> String {
         let mut langs = vec![(0x0409u16, 0x04B0u16), (0x0416, 0x04B0), (0x0409, 0x04E4)];
         if VerQueryValueW(data.as_ptr().cast(), &HSTRING::from("\\VarFileInfo\\Translation"), &mut ptr, &mut len).as_bool() && len >= 4 {
             let pairs = std::slice::from_raw_parts(ptr as *const u16, (len / 2) as usize);
-            langs.splice(0..0, pairs.chunks_exact(2).map(|p| (p[0], p[1])));
+            langs.splice(0..0, pairs.as_chunks::<2>().0.iter().map(|p| (p[0], p[1])));
         }
         for (lang, page) in langs {
             let key = HSTRING::from(format!("\\StringFileInfo\\{lang:04x}{page:04x}\\FileDescription"));

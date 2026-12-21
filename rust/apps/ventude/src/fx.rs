@@ -75,7 +75,7 @@ pub fn with_name(template: &str, name: &str) -> String {
     if name.trim().is_empty() || first == "Você" {
         return template.replace(", {name}", "").replace("{name}", "").trim().to_string();
     }
-    template.replace("{name}", &first)
+    template.replace("{name}", first)
 }
 
 #[derive(Default)]

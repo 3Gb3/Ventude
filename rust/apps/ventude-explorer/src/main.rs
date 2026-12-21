@@ -106,7 +106,7 @@ fn attach_native(weak: slint::Weak<MainWindow>, select: Option<String>, tries: u
         return;
     }
     if hwnd != 0 {
-        ventude_win::dwm::style_window(hwnd, 0x0C0D10, 0xECEEF2, 0x22252B);
+        ventude_win::dwm::style_window(hwnd, 0x08090D, 0xF2F4F8, 0x1B1F29);
         ventude_win::dwm::use_exe_icon(hwnd);
         let registered = ventude_win::dragdrop::register(
             hwnd,

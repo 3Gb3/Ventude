@@ -259,7 +259,7 @@ impl App {
                 let kind = rest.parse::<i64>().ok().and_then(|id| self.center.notices.items.iter().find(|n| n.id == id)).map(|n| n.kind.clone());
                 if let Some(tab) = kind.as_deref().and_then(tab_for) {
                     self.dismiss_launcher();
-                    let _ = self.run_action(Action::Tab(tab.into()));
+                    let _ = self.run_action(Action::Tab(tab));
                 }
             }
             ("open", "w") => {

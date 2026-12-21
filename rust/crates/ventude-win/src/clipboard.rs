@@ -160,7 +160,7 @@ pub fn read() -> Option<Clip> {
             if IsClipboardFormatAvailable(CF_UNICODETEXT.0 as u32).is_ok()
                 && let Some(bytes) = global_bytes(CF_UNICODETEXT.0 as u32)
             {
-                let wide: Vec<u16> = bytes.chunks_exact(2).map(|c| u16::from_le_bytes([c[0], c[1]])).take_while(|&c| c != 0).collect();
+                let wide: Vec<u16> = bytes.as_chunks::<2>().0.iter().map(|c| u16::from_le_bytes([c[0], c[1]])).take_while(|&c| c != 0).collect();
                 clip.text = Some(String::from_utf16_lossy(&wide));
             }
             if clip.files.is_empty() && IsClipboardFormatAvailable(CF_DIB.0 as u32).is_ok() {
@@ -185,7 +185,7 @@ pub fn dib_to_rgba(dib: &[u8]) -> Option<(u32, u32, Vec<u8>)> {
     }
     let colors_extra = if compression == 3 && header == 40 { 12 } else { 0 };
     let start = header + colors_extra;
-    let stride = ((width as usize * bits as usize + 31) / 32) * 4;
+    let stride = (width as usize * bits as usize).div_ceil(32) * 4;
     let rows = height.unsigned_abs() as usize;
     let pixels = dib.get(start..start + stride * rows)?;
     let mut out = vec![0u8; width as usize * rows * 4];
@@ -202,7 +202,7 @@ pub fn dib_to_rgba(dib: &[u8]) -> Option<(u32, u32, Vec<u8>)> {
     }
     // Muitos apps mandam 32 bits com o alfa zerado: aí é tudo opaco.
     if bits == 32 && !any_alpha {
-        out.chunks_exact_mut(4).for_each(|p| p[3] = 255);
+        out.as_chunks_mut::<4>().0.iter_mut().for_each(|p| p[3] = 255);
     }
     Some((width as u32, rows as u32, out))
 }

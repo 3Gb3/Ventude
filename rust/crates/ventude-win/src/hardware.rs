@@ -445,14 +445,11 @@ impl Nvml {
                 } else {
                     String::new()
                 };
-                return Some(Self {
-                    name,
-                    device,
-                    util: std::mem::transmute(util),
-                    memory: std::mem::transmute(memory),
-                    temperature: std::mem::transmute(temperature),
-                    power: std::mem::transmute(power),
-                });
+                let util: unsafe extern "C" fn(*mut core::ffi::c_void, *mut [u32; 2]) -> i32 = std::mem::transmute(util);
+                let memory: unsafe extern "C" fn(*mut core::ffi::c_void, *mut [u64; 3]) -> i32 = std::mem::transmute(memory);
+                let temperature: unsafe extern "C" fn(*mut core::ffi::c_void, i32, *mut u32) -> i32 = std::mem::transmute(temperature);
+                let power: unsafe extern "C" fn(*mut core::ffi::c_void, *mut u32) -> i32 = std::mem::transmute(power);
+                return Some(Self { name, device, util, memory, temperature, power });
             }
         }
         None

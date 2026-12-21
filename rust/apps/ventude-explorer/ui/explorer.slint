@@ -81,25 +81,25 @@ export struct DialogData {
 }
 
 export global T {
-    out property <color> bg: #0C0D10;
-    out property <color> raised: #111317;
-    out property <color> key: #191C22;
-    out property <color> surface: #15171C;
-    out property <color> surface2: #1C1F25;
-    out property <color> surface3: #262A31;
-    out property <color> stroke: #22252B;
-    out property <color> stroke2: #30343C;
-    out property <color> text: #ECEEF2;
-    out property <color> text2: #A3A9B5;
-    out property <color> muted: #6E7480;
-    out property <color> faint: #6E748066;
-    out property <color> accent: #6EE7B7;
-    out property <color> accent-soft: #15362C;
-    out property <color> accent-text: #062A1E;
+    out property <color> bg: #08090D;
+    out property <color> raised: #0F1118;
+    out property <color> key: #161922;
+    out property <color> surface: #11141B;
+    out property <color> surface2: #181C25;
+    out property <color> surface3: #222734;
+    out property <color> stroke: #1B1F29;
+    out property <color> stroke2: #2A303D;
+    out property <color> text: #F2F4F8;
+    out property <color> text2: #A8AFBF;
+    out property <color> muted: #697084;
+    out property <color> faint: #69708466;
+    out property <color> accent: #5EE6C1;
+    out property <color> accent-soft: #0F302C;
+    out property <color> accent-text: #03201A;
     out property <color> selected: #173029;
     out property <color> selected-hover: #1B3A31;
-    out property <color> warn: #F4C152;
-    out property <color> danger: #F27A7A;
+    out property <color> warn: #F6C35B;
+    out property <color> danger: #F57B83;
 }
 
 export global Icons {
@@ -329,7 +329,7 @@ component MenuRow inherits Rectangle {
     callback clicked();
     height: root.entry.kind == 1 ? 9px : 32px;
     border-radius: 7px;
-    background: root.entry.kind == 1 || !root.entry.enabled ? transparent : ta.pressed || ta.has-hover || root.highlighted ? (root.entry.kind == 2 ? #F27A7A1F : T.surface3) : transparent;
+    background: root.entry.kind == 1 || !root.entry.enabled ? transparent : ta.pressed || ta.has-hover || root.highlighted ? (root.entry.kind == 2 ? #F57B831F : T.surface3) : transparent;
     if root.entry.kind == 1: Rectangle {
         x: 8px;
         y: 4px;
@@ -2306,7 +2306,7 @@ export component MainWindow inherits Window {
                                 width: 40px;
                                 height: 40px;
                                 border-radius: 20px;
-                                background: root.dialog.danger ? #F27A7A22 : T.accent-soft;
+                                background: root.dialog.danger ? #F57B8322 : T.accent-soft;
                                 Glyph {
                                     source: Icons.get(root.dialog.icon);
                                     width: 20px;

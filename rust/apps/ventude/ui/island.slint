@@ -2,21 +2,27 @@
 // (Início, IAs, Agenda e Tarefas). Mesmas cores, medidas e tempos da versão em Python.
 
 export global T {
-    out property <color> ink: #0C0D10;
-    out property <color> surface: #15171C;
-    out property <color> surface2: #1C1F25;
-    out property <color> surface3: #262A31;
-    out property <color> hairline: #FFFFFF14;
-    out property <color> halo: #FFFFFF0F;
+    out property <color> ink: #08090D;
+    out property <color> surface: #11141B;
+    out property <color> surface2: #181C25;
+    out property <color> surface3: #222734;
+    out property <color> hairline: #FFFFFF12;
+    out property <color> halo: #FFFFFF0E;
     out property <color> halo-press: #FFFFFF1A;
-    out property <color> text: #ECEEF2;
-    out property <color> text2: #A3A9B5;
-    out property <color> muted: #6E7480;
-    out property <color> accent: #6EE7B7;
-    out property <color> accent-soft: #15362C;
-    out property <color> accent-text: #062A1E;
-    out property <color> warn: #F4C152;
-    out property <color> danger: #F27A7A;
+    out property <color> text: #F2F4F8;
+    out property <color> text2: #A8AFBF;
+    out property <color> muted: #697084;
+    out property <color> accent: #5EE6C1;
+    // Segunda cor do gradiente da marca (as voltas de baixo do tornadinho) e o próprio gradiente.
+    out property <color> accent2: #42B8F6;
+    out property <color> accent-line: #2C7F6C;
+    out property <brush> brand: @linear-gradient(90deg, #5EE6C1 0%, #42B8F6 100%);
+    // Vidro: a borda clareia em cima.
+    out property <brush> glass: @linear-gradient(180deg, #FFFFFF21 0%, #FFFFFF0A 45%, #FFFFFF08 100%);
+    out property <color> accent-soft: #0F302C;
+    out property <color> accent-text: #03201A;
+    out property <color> warn: #F6C35B;
+    out property <color> danger: #F57B83;
 }
 
 export global Icons {
@@ -283,7 +289,8 @@ export struct DayData { letter: string, day: int, today: bool, busy: bool }
 export struct EventData { title: string, when: string, today: bool }
 export struct TaskData { id: int, text: string, done: bool }
 export struct LimitData { name: string, label: string, used: float, known: bool, detail: string, color: color, first: bool }
-export struct TabData { key: string, label: string, icon: string }
+// Uma aba é um grupo de páginas irmãs (ex.: Agenda + Tarefas); `current` é a última aberta nele.
+export struct TabData { icon: string, keys: [string], labels: [string], current: string }
 export struct MediaData { has: bool, title: string, artist: string, lyric: string, playing: bool, progress: float, elapsed: string, total: string, art: image, has-art: bool, can-seek: bool, can-prev: bool, can-next: bool }
 export struct WeatherData { has: bool, place: string, temp: string, icon: string, description: string, details: string, rain: string }
 export struct DayWeather { name: string, icon: string, max: string, min: string, rain: string }
@@ -332,10 +339,18 @@ component Ring inherits Rectangle {
 }
 
 component Card inherits Rectangle {
-    background: T.surface;
+    background: @linear-gradient(180deg, #141822 0%, T.surface 60%);
     border-radius: 18px;
     border-width: 1px;
-    border-color: T.hairline;
+    border-color: T.glass;
+    // fio de luz no topo
+    Rectangle {
+        x: 18px;
+        y: 0;
+        width: parent.width - 36px;
+        height: 1px;
+        background: @linear-gradient(90deg, #FFFFFF00 0%, #FFFFFF26 50%, #FFFFFF00 100%);
+    }
 }
 
 component CardTitle inherits HorizontalLayout {
@@ -361,43 +376,56 @@ component CardTitle inherits HorizontalLayout {
 export struct QuickTile { key: string, icon: string, title: string, state: string, on: bool }
 
 /// Tecla dos Controles (104×54): ícone, nome e o estado embaixo; ligada fica com fundo menta.
+// Tecla dos Controles (Ventude 3): ícone numa bolinha, nome e estado; ligada ganha o gradiente.
 component QuickButton inherits Rectangle {
     in property <QuickTile> tile;
     callback clicked();
-    height: 54px;
-    border-radius: 14px;
-    background: root.tile.on ? (touch.pressed ? #1E4A3B : touch.has-hover ? #1A4134 : T.accent-soft) : (touch.pressed ? T.halo-press : touch.has-hover ? #FFFFFF12 : #FFFFFF09);
+    height: 66px;
+    border-radius: 15px;
+    background: #161922;
     border-width: 1px;
-    border-color: root.tile.on ? #6EE7B755 : #FFFFFF12;
-    animate background { duration: 120ms; }
-    HorizontalLayout {
-        padding-left: 11px;
-        padding-right: 8px;
-        spacing: 9px;
+    border-color: root.tile.on ? #5EE6C159 : touch.has-hover ? #FFFFFF1A : #FFFFFF0F;
+    // ligada: um véu do gradiente da marca
+    if root.tile.on: Rectangle {
+        border-radius: 15px;
+        background: @linear-gradient(135deg, #5EE6C129 0%, #42B8F629 100%);
+    }
+    Rectangle {
+        border-radius: 15px;
+        background: touch.pressed ? T.halo-press : touch.has-hover ? T.halo : transparent;
+    }
+    Rectangle {
+        x: 10px;
+        y: 9px;
+        width: 24px;
+        height: 24px;
+        border-radius: 12px;
+        background: root.tile.on ? @linear-gradient(135deg, #5EE6C1 0%, #42B8F6 100%) : T.surface3;
         Image {
             source: Icons.get(root.tile.icon);
-            colorize: root.tile.on ? T.accent : T.text2;
-            width: 17px;
-            height: 17px;
-            y: (54px - self.height) / 2;
+            colorize: root.tile.on ? T.accent-text : T.text2;
+            width: 14px;
+            height: 14px;
         }
-        VerticalLayout {
-            alignment: center;
-            spacing: 1px;
-            Text {
-                text: root.tile.title;
-                color: T.text;
-                font-size: 12px;
-                font-weight: 600;
-                overflow: elide;
-            }
-            Text {
-                text: root.tile.state;
-                color: root.tile.on ? T.accent : T.muted;
-                font-size: 10.5px;
-                overflow: elide;
-            }
-        }
+    }
+    Text {
+        x: 11px;
+        y: 36px;
+        width: root.width - 20px;
+        text: root.tile.title;
+        color: T.text;
+        font-size: 12px;
+        font-weight: 600;
+        overflow: elide;
+    }
+    Text {
+        x: 11px;
+        y: 50px;
+        width: root.width - 20px;
+        text: root.tile.state;
+        color: root.tile.on ? T.accent : T.muted;
+        font-size: 10px;
+        overflow: elide;
     }
     touch := TouchArea {
         mouse-cursor: pointer;
@@ -429,38 +457,76 @@ component LinkButton inherits Rectangle {
     }
 }
 
+// Uma aba (grupo de páginas). Fechada, só o ícone; ativa, cresce com os nomes das páginas lado a
+// lado e um tracinho em gradiente sob a aberta. Clicar num nome apagado troca de página no grupo.
 component TabButton inherits Rectangle {
-    in property <TabData> tab;
-    in property <bool> active;
-    // Muitas abas: só a escolhida mostra o nome (as outras, só o ícone).
-    in property <bool> compact;
-    property <bool> named: !root.compact || root.active;
-    callback clicked();
-    height: 34px;
-    border-radius: 17px;
-    background: root.active ? T.surface3 : touch.has-hover ? T.halo : transparent;
-    HorizontalLayout {
-        padding-left: root.named ? 12px : 10px;
-        padding-right: root.named ? 14px : 10px;
-        spacing: 7px;
-        Image {
-            source: Icons.get(root.tab.icon);
-            colorize: root.active ? T.text : T.text2;
-            width: 15px;
-            height: 15px;
-            y: (parent.height - self.height) / 2;
-        }
-        if root.named: Text {
-            text: root.tab.label;
-            color: root.active ? T.text : T.text2;
-            font-size: 12.5px;
-            font-weight: 600;
-            vertical-alignment: center;
+    in property <TabData> group;
+    in property <string> open;
+    property <bool> active: root.group.keys[0] == root.open || (root.group.keys.length > 1 && root.group.keys[1] == root.open) || (root.group.keys.length > 2 && root.group.keys[2] == root.open);
+    callback picked(string);
+    // posição e largura, para o indicador que desliza atrás da aba ativa
+    callback place(length, length);
+    changed active => {
+        if self.active {
+            root.place(self.x, self.width);
         }
     }
+    changed x => {
+        if self.active {
+            root.place(self.x, self.width);
+        }
+    }
+    changed width => {
+        if self.active {
+            root.place(self.x, self.width);
+        }
+    }
+    height: 34px;
+    border-radius: 17px;
+    background: !root.active && touch.has-hover ? T.halo : transparent;
     touch := TouchArea {
+        mouse-cursor: pointer;
         clicked => {
-            root.clicked();
+            root.picked(root.group.current);
+        }
+    }
+    HorizontalLayout {
+        padding-left: 10px;
+        padding-right: root.active ? 14px : 10px;
+        spacing: 7px;
+        Image {
+            source: Icons.get(root.group.icon);
+            colorize: root.active ? T.text : T.text2;
+            width: 16px;
+            height: 16px;
+            y: (parent.height - self.height) / 2;
+        }
+        if root.active: HorizontalLayout {
+            spacing: 12px;
+            for label[i] in root.group.labels: seg-item := Rectangle {
+                property <bool> current: root.group.keys[i] == root.open;
+                HorizontalLayout {
+                    Text {
+                        text: label;
+                        color: seg-item.current || seg.has-hover ? T.text : T.text2;
+                        font-size: 12.5px;
+                        font-weight: 600;
+                        vertical-alignment: center;
+                    }
+                }
+                if seg-item.current && root.group.labels.length > 1: Rectangle {
+                    y: parent.height - 6px;
+                    height: 2px;
+                    border-radius: 1px;
+                    background: T.brand;
+                }
+                seg := TouchArea {
+                    mouse-cursor: pointer;
+                    clicked => {
+                        root.picked(root.group.keys[i]);
+                    }
+                }
+            }
         }
     }
 }
@@ -580,7 +646,7 @@ component Bar inherits Rectangle {
             x: 0;
             width: parent.width * clamp(root.shown, 0, 1);
             border-radius: 3px;
-            background: root.enabled ? root.tint : T.muted;
+            background: !root.enabled ? T.muted : root.tint == T.accent ? T.brand : root.tint;
         }
     }
     if root.enabled && (ta.has-hover || ta.pressed): Rectangle {
@@ -1047,6 +1113,19 @@ export component Island inherits Window {
         }
         keys.focus();
     }
+    // Abre o painel já numa página (clique na data, no clima ou nos anéis da pílula).
+    function open-at(page: string) {
+        root.controls = false;
+        if root.tab != page {
+            root.tab = page;
+            root.tab-changed(page);
+        }
+        if !root.expanded {
+            root.expanded = true;
+            root.opened();
+        }
+    }
+
     public function close-panel() {
         root.pinned = false;
         if root.expanded {
@@ -1150,6 +1229,13 @@ export component Island inherits Window {
     in property <int> shelf-count;
     // Central de Energia (botão no topo do painel); com selo quando há atualização esperando.
     in property <bool> power-pending;
+    // Com o Shell (Doca no lugar da barra), a Energia fica no Lançador.
+    in property <bool> shell-on;
+    callback open-controls-panel();
+    // Ctrl + 1..9: a aba de mesmo número.
+    callback tab-key(string) -> bool;
+    property <length> ind-x;
+    property <length> ind-w;
     in property <bool> volume-flash;
     callback pill-wheel(int);
     callback power-menu();
@@ -1201,6 +1287,9 @@ export component Island inherits Window {
         width: 0px;
         height: 0px;
         key-pressed(event) => {
+            if event.modifiers.control && root.expanded && !root.controls && root.tab-key(event.text) {
+                return accept;
+            }
             if event.text == Key.Escape {
                 if root.qr-open {
                     root.qr-open = false;
@@ -1219,20 +1308,31 @@ export component Island inherits Window {
 
     island := Rectangle {
         width: root.expanded ? (root.controls ? 480px : 860px) : max(110px, pill.preferred-width);
-        height: root.expanded ? (root.controls ? 222px : 568px) : 38px;
+        height: root.expanded ? (root.controls ? 246px : 568px) : 38px;
         x: (root.width - self.width) / 2;
         y: 6px;
         border-radius: root.expanded ? 26px : 19px;
         background: T.ink;
         border-width: 1px;
-        border-color: T.hairline;
+        border-color: root.expanded ? T.glass : T.hairline;
         clip: true;
         drop-shadow-blur: root.expanded ? 26px : 0px;
         drop-shadow-offset-y: root.expanded ? 8px : 0px;
         drop-shadow-color: root.expanded ? #00000090 : transparent;
+        // Abre com mola (passa um tiquinho e assenta) e recolhe direto, como no Ventude 3.
         animate width, height, border-radius, drop-shadow-blur {
             duration: root.anim;
-            easing: cubic-bezier(0.2, 0.9, 0.3, 1.0);
+            easing: root.expanded ? cubic-bezier(0.3, 1.36, 0.55, 1.0) : cubic-bezier(0.05, 0.7, 0.1, 1.0);
+        }
+        // brilho "aurora" bem fraco no alto da ilha aberta
+        Rectangle {
+            x: (parent.width - self.width) / 2;
+            y: -380px;
+            width: 560px;
+            height: 560px;
+            background: @radial-gradient(circle, #5EE6C11C 0%, #42B8F60B 32%, #42B8F600 58%);
+            opacity: root.expanded ? 1 : 0;
+            animate opacity { duration: root.anim; }
         }
 
         hover := TouchArea {
@@ -1242,7 +1342,13 @@ export component Island inherits Window {
                     root.opened();
                 }
             }
-            // Roda do mouse na pílula: volume (a barra aparece dentro dela).
+            // Clique do meio: toca/pausa a música.
+            pointer-event(e) => {
+                if !root.expanded && e.button == PointerEventButton.middle && e.kind == PointerEventKind.up {
+                    root.media-command("play_pause");
+                }
+            }
+            // Roda do mouse na pílula: volume (a barra aparece dentro dela); com Shift, troca de faixa.
             scroll-event(e) => {
                 if root.expanded {
                     return reject;
@@ -1426,12 +1532,20 @@ export component Island inherits Window {
                         vertical-alignment: center;
                     }
                 }
-                if root.toast == "" && root.show-date: Text {
-                    text: root.date;
-                    color: T.text2;
-                    font-size: 12px;
-                    font-weight: 600;
-                    vertical-alignment: center;
+                if root.toast == "" && root.show-date: Rectangle {
+                    width: date-text.preferred-width;
+                    date-text := Text {
+                        text: root.date;
+                        color: T.text2;
+                        font-size: 12px;
+                        font-weight: 600;
+                        vertical-alignment: center;
+                    }
+                    TouchArea {
+                        clicked => {
+                            root.open-at("agenda");
+                        }
+                    }
                 }
                 if root.toast == "": Text {
                     text: root.time;
@@ -1450,21 +1564,29 @@ export component Island inherits Window {
                     font-weight: 600;
                     vertical-alignment: center;
                 }
-                if root.toast == "" && root.pill-weather && root.weather.has: HorizontalLayout {
-                    spacing: 4px;
-                    Image {
-                        source: Icons.get(root.weather.rain != "" ? "rain" : root.weather.icon);
-                        colorize: root.weather.rain != "" ? T.warn : T.text2;
-                        width: 15px;
-                        height: 15px;
-                        y: (38px - self.height) / 2;
+                if root.toast == "" && root.pill-weather && root.weather.has: Rectangle {
+                    width: wx-row.preferred-width;
+                    wx-row := HorizontalLayout {
+                        spacing: 4px;
+                        Image {
+                            source: Icons.get(root.weather.rain != "" ? "rain" : root.weather.icon);
+                            colorize: root.weather.rain != "" ? T.warn : T.text2;
+                            width: 15px;
+                            height: 15px;
+                            y: (38px - self.height) / 2;
+                        }
+                        Text {
+                            text: root.weather.temp;
+                            color: T.text2;
+                            font-size: 12.5px;
+                            font-weight: 600;
+                            vertical-alignment: center;
+                        }
                     }
-                    Text {
-                        text: root.weather.temp;
-                        color: T.text2;
-                        font-size: 12.5px;
-                        font-weight: 600;
-                        vertical-alignment: center;
+                    TouchArea {
+                        clicked => {
+                            root.open-at("weather");
+                        }
                     }
                 }
                 for ring in root.rings: Ring {
@@ -1472,12 +1594,17 @@ export component Island inherits Window {
                     used: ring.used;
                     tint: ring.color;
                     known: ring.known;
+                    TouchArea {
+                        clicked => {
+                            root.open-at("limits");
+                        }
+                    }
                 }
             }
 
             controls-panel := VerticalLayout {
                 width: 480px;
-                height: 222px;
+                height: 246px;
                 x: (parent.width - self.width) / 2;
                 y: 0;
                 padding-left: 18px;
@@ -1531,11 +1658,11 @@ export component Island inherits Window {
                     }
                 }
                 Rectangle {
-                    height: 116px;
+                    height: 140px;
                     for tile[i] in root.quick-tiles: QuickButton {
                         width: (parent.width - 24px) / 4;
                         x: Math.mod(i, 4) * (self.width + 8px);
-                        y: Math.floor(i / 4) * 62px;
+                        y: Math.floor(i / 4) * 74px;
                         tile: tile;
                         clicked => {
                             root.quick(tile.key);
@@ -1590,20 +1717,52 @@ export component Island inherits Window {
                     delay: root.expanded ? root.anim / 3 : 0ms;
                 }
 
+                Rectangle {
+                height: 36px;
+                // indicador: a pílula atrás da aba ativa desliza até a nova
+                Rectangle {
+                    x: root.ind-x;
+                    y: 1px;
+                    width: root.ind-w;
+                    height: 34px;
+                    border-radius: 17px;
+                    background: T.surface3;
+                    border-width: 1px;
+                    border-color: T.glass;
+                    visible: root.ind-w > 0;
+                    animate x, width {
+                        duration: 320ms;
+                        easing: cubic-bezier(0.05, 0.7, 0.1, 1.0);
+                    }
+                }
                 HorizontalLayout {
                     height: 36px;
                     spacing: 4px;
-                    for t in root.tabs: TabButton {
-                        tab: t;
-                        compact: root.tabs.length > 8;
-                        active: root.tab == t.key;
-                        clicked => {
-                            root.tab = t.key;
-                            root.tab-changed(t.key);
+                    for g in root.tabs: TabButton {
+                        group: g;
+                        open: root.tab;
+                        place(x, w) => {
+                            root.ind-x = x;
+                            root.ind-w = w;
+                        }
+                        picked(key) => {
+                            if key != root.tab {
+                                root.tab = key;
+                                root.tab-changed(key);
+                            }
                         }
                     }
                     Rectangle { }
                     RoundButton {
+                        icon: Icons.sliders;
+                        clicked => {
+                            root.open-controls-panel();
+                        }
+                    }
+                    Rectangle {
+                        width: 6px;
+                    }
+                    if !root.shell-on: RoundButton {
                         icon: root.power-pending ? Icons.power-badge : Icons.power;
                         clicked => {
                             root.power-menu();
@@ -1613,11 +1772,12 @@ export component Island inherits Window {
                         width: 6px;
                     }
                     RoundButton {
-                        icon: Icons.close;
+                        icon: Icons.chevron-up;
                         clicked => {
-                            root.quit();
+                            root.close-panel();
                         }
                     }
+                }
                 }
 
                 // ---------------- Início
@@ -2707,7 +2867,7 @@ export component Island inherits Window {
         width: 860px;
         height: 568px;
         border-radius: 26px;
-        background: #0C0D10E8;
+        background: #08090DE8;
         HorizontalLayout {
             padding: 22px;
             spacing: 16px;
@@ -2753,7 +2913,7 @@ export component Island inherits Window {
         width: 860px;
         height: 568px;
         border-radius: 26px;
-        background: #0C0D10EE;
+        background: #08090DEE;
         TouchArea {
             clicked => {
                 root.qr-open = false;

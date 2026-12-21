@@ -202,20 +202,12 @@ settings! {
     agent_command: String = "claude",
     /// Legado (usado na migração v6 -> v7).
     taskbar_autohide: bool = false,
-    /// Legado.
-    taskbar_align: String = "center",
-    /// Legado.
-    taskbar_weather: bool = true,
     /// Uma Doca em cada monitor.
     taskbar_all_monitors: bool = true,
-    /// Legado.
-    shell_glass: bool = true,
     /// "Até logo!": escurece as telas antes de desligar, reiniciar...
     power_animation: bool = true,
     /// "Bom dia!" ao ligar o PC.
     shell_greeting: bool = true,
-    /// Legado.
-    start_view: String = "category",
     /// Data na ilha fechada.
     pill_date: bool = true,
     /// Tela de bloqueio do Ventude depois de N min parado (0 = nunca).
@@ -264,8 +256,6 @@ impl Settings {
         if s.agent_command.trim().is_empty() {
             s.agent_command = "claude".into();
         }
-        one_of(&mut s.taskbar_align, &["center", "left"], "center");
-        one_of(&mut s.start_view, &["category", "grid", "list"], "category");
         let stored = data.get("layout_version").and_then(i64::from_json).unwrap_or(0);
         if stored < 3 {
             // Versões antigas tinham outro tamanho de ilha e uma IA própria.

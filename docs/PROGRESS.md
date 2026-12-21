@@ -2,8 +2,28 @@
 
 ## Roadmap
 
-- [ ] **Migração completa para Rust** (em andamento; plano e fases em `docs/RUST.md`).
+- [x] **Migração completa para Rust** (feita na 4.0.0; registro em `docs/RUST.md`).
 - [ ] **Gerenciador de tarefas próprio**: no lugar do Gerenciador de Tarefas do Windows. Ainda sem desenho de como vai funcionar.
+- [ ] **Capturas do README feitas na versão em Rust**: as de hoje são da 3.0 em Python (mesmo visual). Falta um modo de demonstração com dados fictícios para gerá-las sem nome nem apps reais.
+- [ ] Explorador: prévia de PDF e de vídeo, filtros `img:`/`doc:` pelo índice do Ventude, Projetos com o branch do git e Win + E opcional.
+
+## Versão 4.0.0: o Ventude inteiro em Rust
+
+- [x] **Python fora**: o app, os testes `pytest`, o PyInstaller (`ventude.spec`), o `pyproject.toml`/`uv.lock` e os scripts de apoio (ícones, capturas, versão) saíram. O repositório é o workspace Cargo em `rust/`, o README, os docs e o empacotamento.
+- [x] **Release só em Rust**: `release.yml` roda `cargo test` + `clippy -D warnings`, compila `Ventude.exe` e `ventude-explorer.exe`, testa se o app abre, gera o instalador e publica. A versão sai de `rust/Cargo.toml` por `scripts/stamp_version.ps1`. O `ci.yml` faz o mesmo nos pull requests, sem publicar.
+- [x] **Sem Visual C++ Redistributable**: o runtime do C/C++ é ligado estático (`rust/.cargo/config.toml`), então os dois `.exe` só dependem de DLLs do próprio Windows.
+- [x] **Atualização a partir do Python**: a 2.1 e a 3.0 instaladas acham a 4.0 em `releases/latest` e se atualizam sozinhas; o instalador apaga a pasta `_internal` do PyInstaller. Ajustes e dados são os mesmos (`%APPDATA%\Ventude\ventude.db`, `LAYOUT_VERSION` 9).
+- [x] **3.0 portada para o Rust**: paleta "Brisa" (gradiente menta → céu, vidro, aurora no alto da ilha aberta, mola ao abrir), abas em grupos com indicador deslizante e Ctrl + 1..9, Controles em 8 teclas (com Conta-gotas e Texto da tela) e com porta no cabeçalho da ilha, na ponta da Doca e no rodapé do Lançador, Ajustes na ordem nova.
+- [x] **Recursos que só o Python tinha**: letra sincronizada (lrclib.net) no cartão de música, pontos de microfone e câmera em uso na pílula (com clique no ponto do microfone para mutar), Central de Energia no cabeçalho do painel, roda do mouse na pílula para o volume (Shift + roda troca de faixa), clique do meio toca/pausa, cliques na data, no clima e nos anéis abrem a aba certa, Ctrl + K e Ctrl + , no painel, e o Eco (relógio nos monitores secundários).
+- [x] **Correções no port**: o "fechar" do painel saía do Ventude inteiro (agora recolhe, com a seta para cima); o "Bloquear" da ilha chamava o bloqueio do Windows direto, inclusive em modo de teste (agora passa pela mesma confirmação das outras ações de energia).
+- [x] Clippy do Rust 1.100 sem avisos (tipos complexos com nome, `transmute` anotado, `chunks_exact` → `as_chunks`, `div_ceil`). 137 testes.
+
+### A validar no seu PC
+
+- Atualizar uma instalação 3.0 para a 4.0 pelo aviso do próprio app e conferir que ajustes, atalhos e segredos continuam.
+- Nome da rede Wi-Fi nos Controles (no Windows 11 24H2 só aparece com a Localização ligada).
+- Logos nas notificações do Windows, prévias ao vivo da Doca e o ícone voando para a Estante: não aparecem nas capturas de teste.
+- A barra de volume dentro da pílula ao girar a roda do mouse (a ação foi conferida; o desenho não foi capturado).
 
 ## Versão 3.0.0: cara nova ("Brisa")
 

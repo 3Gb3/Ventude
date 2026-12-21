@@ -24,7 +24,7 @@ export global PreviewMetrics {
 export component DockPreview inherits Window {
     no-frame: true;
     title: "Ventude · prévias";
-    background: #15171B;
+    background: #11141B;
     default-font-family: "Segoe UI Variable Text";
     in property <[PreviewCard]> cards;
     callback open(int);
@@ -45,7 +45,7 @@ export component DockPreview inherits Window {
         border-radius: 10px;
         background: card-touch.has-hover ? #FFFFFF14 : card.active ? #FFFFFF0A : transparent;
         border-width: card.active ? 1px : 0px;
-        border-color: #6EE7B755;
+        border-color: #5EE6C155;
 
         card-touch := TouchArea {
             mouse-cursor: pointer;

@@ -1,154 +1,69 @@
 # Arquitetura
 
-Python 3.12 + PySide6-Essentials (só QtCore, QtGui, QtWidgets, QtSvg e QtNetwork). HTTP, SQLite, DPAPI e registro do Windows vêm da biblioteca padrão. WinRT só é instalado no Windows, para a mídia. O `curl_cffi` (cerca de 2 MB no Windows) só é usado para o claude.ai e o grok.com, que ficam atrás do Cloudflare.
+O Ventude é um workspace Cargo em [`rust/`](../rust) com dois executáveis e cinco bibliotecas. A interface é feita em [Slint](https://slint.dev) (arquivos `.slint`, compilados junto com o Rust) com o renderizador por software: nada de OpenGL, WebView2 ou runtime externo.
 
 ```
-src/ventude/
-  app.py               inicialização, instância única, bandeja, ilha
-  core/
-    config.py          Settings (dataclass) e lista de abas
-    store.py           SQLite único: ajustes, atalhos, agenda, tarefas, cache, segredos + migração
-    net.py             HTTP sobre urllib + browser_request (curl_cffi, "cara de Chrome") para sites com Cloudflare
-    tasks.py           pool de threads que entrega o resultado na thread da interface
-    secrets.py         DPAPI (CryptProtectData) via ctypes
-    timefmt.py         datas e durações em português
-  limits/
-    model.py           Window, Report, FetchContext, ProviderError
-    claude.py          Claude Code (OAuth, renova o token vencido, WSL) e claude.ai (sessionKey ou cURL)
-    antigravity.py     descoberta do language server local + RPC de cotas
-    grok.py            Grok CLI (créditos) e grok.com (consultas por modo, cookie ou cURL)
-    codex.py           Codex CLI (~/.codex/auth.json) ou cURL do chatgpt.com: janelas de 5h e semanal
-    cursor.py          login do Cursor (state.vscdb, só leitura) ou cookie do cursor.com: uso do plano
-    copilot.py         token da extensão do Copilot ou colado: cotas do mês
-    detect.py          quais IAs opcionais já têm login neste PC
-    web.py             lê o que é colado do navegador: cookie, cabeçalhos, "Copiar como cURL"
-    manager.py         agenda consultas, cache, estado "stale", avisos de 80/95% e renovação
-  services/
-    media.py           GlobalSystemMediaTransportControls (WinRT, sem polling), só Spotify ou qualquer player
-    weather.py         Open-Meteo (agora, 7 dias e hora a hora)
-    market.py          Yahoo Finance (chart v8)
-    news.py            RSS/Atom
-    launcher.py        abrir apps, pastas, arquivos e sites
-    system.py          iniciar com o Windows, atalho global, tela cheia, volume, hook da tecla Windows
-    timer.py           timer e Pomodoro (QTimer + time.monotonic)
-    shelf.py           estante (soltos, histórico da área de transferência, fixados no SQLite)
-    ocr.py             OCR do Windows (Windows.Media.Ocr) numa thread de trabalho
-    com.py             COM mínimo via ctypes: GUIDs, CoCreateInstance, chamadas pela vtable
-    winutil.py         processos, descrição do .exe, atalhos .lnk e foco de janelas
-    hardware.py        CPU, GPU (NVML/PDH), RAM, processos, rede (GetIfTable2), ping, disco e bateria
-    audio.py           Core Audio: dispositivos, padrão (IPolicyConfig), volumes e mixer por app
-    privacy.py         microfone/câmera em uso (CapabilityAccessManager\ConsentStore)
-    caffeine.py        SetThreadExecutionState (tela sempre acesa)
-    notifications.py   central de notificações do Ventude (avisos guardados no SQLite)
-    winnotify.py       notificações dos outros apps (UserNotificationListener do WinRT)
-    nightlight.py      Luz noturna liga/desliga pelo estado do CloudStore (HKCU)
-    qr.py              gerador de QR Code (ISO 18004) em Python puro
-    lyrics.py          letra sincronizada do lrclib.net, com cache
-    calc.py            calculadora segura da busca (ast, sem eval)
-    indexer.py         índice de apps, de todas as pastas do PC e de mídia/documentos (busca por str.find) + Terminal/editor
-    sites.py           sites comuns da busca ("youtube" -> abrir no navegador) e endereços digitados
-    power.py           Central de Energia e atualização do Windows pendente
-    taskbar.py         esconder/restaurar a barra do Windows (com espaço reservado), janelas e AppUserModelID
-    apps.py            catálogo do Shell: categorias, Configurações do Windows, recentes, conta, bandeja
-    shellicons.py      ícones reais do Windows (IShellItemImageFactory) numa thread própria
-    dwm.py             prévias ao vivo das janelas, vidro (acrylic) e cantos do Windows 11
-  ui/
-    theme.py           paleta "Brisa" (grafite azulado + gradiente menta → céu), fontes/cores em cache, folha de estilo
-    icons.py           ícones SVG de traço, variantes preenchidas das abas, clima em cores e monograma de apps
-    motion.py          linguagem de movimento: curvas cubic-bezier (Python e QEasingCurve nativa), mola e durações
-    tabs.py            abas da ilha: grupos de páginas irmãs e o indicador que desliza até a aba ativa
-    widgets.py         Card, Ring, UsageBar, Sparkline, Switch, CheckCircle, Equalizer...
-    brand.py           material Tinta (fundo, fio de luz, brilho "aurora"), tornadinho, sombras e menus
-    context.py         AppContext: serviços + ajustes vivos + sinais compartilhados + clima central
-    island.py          janela da ilha: pílula (zonas), painel, Controles, avisos, animação, arraste, hover, atalho
-    toast.py           avisos na ilha e lembretes da Agenda
-    command.py         CommandEngine (motor da busca, usado em todo lugar) + barra de comandos da ilha
-    capture.py         sobreposição de tela: conta-gotas e seleção para OCR
-    qr.py              cartão do QR Code dentro da ilha
-    power_menu.py      menu da Central de Energia na ilha (sem o Shell)
-    lockscreen.py      tela de bloqueio do Ventude e bloqueio por inatividade (a senha fica com o Windows)
-    blackhole.py       efeito "buraco negro" da ilha (tecla Windows 3 vezes)
-    echo.py            Eco: relógio passivo no topo dos outros monitores
-    pill_overlay.py    barra de volume desenhada na própria pílula
-    tray.py            ícone e menu da bandeja, avisos
-    update_dialog.py   pergunta e download da atualização, no visual da ilha
-    pages/             uma classe por página, criada só quando é aberta (Ajustes com navegação por seções)
-    shell/             Ventude Shell
-      controller.py    ShellController: Doca, Eco, Lançador, prévias, hook da tecla Windows, energia e restauração
-      dock.py          Doca flutuante (uma por monitor): fixados, apps abertos, Iniciar e a ponta direita
-      dock_model.py    modelo puro da Doca: layout, overflow, esquiva e borda de revelação
-      items.py         agrupamento das janelas por app, fixados e filtro por monitor
-      launcher.py      Lançador: Início (fixados + continuar), busca, Todos os apps, Energia, segundo plano e avisos
-      results.py       lista de resultados da busca com verbos e o ponto deslizante
-      tiles.py         grades desenhadas à mão (blocos e linhas)
-      controls.py      Controles da ilha (Win + A): teclas rápidas e as ferramentas de tela
-      notifications.py Notificações do Ventude e do Windows (página do Lançador e sino da Doca)
-      background.py    apps em segundo plano (bandeja) como página do Lançador
-      thumbs.py        prévias ao vivo das janelas (DWM)
-      fly.py           ícone voador do Lançador até a Doca ao fixar
-      curtain.py       Interruptor: "Até logo!" antes de desligar/reiniciar/suspender/bloquear e "Bom dia!"
-      common.py        janela Tinta com abrir/fechar animado, botões com halo, ícone real (ou monograma), avatar
+rust/
+├── apps/
+│   ├── ventude/            Ventude.exe: ilha, Doca, Lançador, Controles, Ajustes, bloqueio e efeitos
+│   └── ventude-explorer/   ventude-explorer.exe: o explorador de arquivos
+├── crates/
+│   ├── ventude-core/       núcleo sem interface (banco, ajustes, busca, segredos, cofre)
+│   ├── ventude-win/        tudo o que o Ventude pede ao Windows (Win32, COM, WinRT)
+│   ├── ventude-surface/    plataforma do Slint para janelas em camadas (a ilha e companhia)
+│   ├── ventude-limits/     limites de uso das 6 IAs
+│   └── ventude-services/   serviços on-line: clima, mercado, notícias, letras e atualização
+├── build/boringssl-noasm.cmake
+└── dev.ps1
 ```
 
-## Ventude Shell
+## Bibliotecas
 
-- **Ligar/desligar**: `replace_taskbar` (barra) e `replace_start_menu` (tecla Windows). A primeira abertura da 2.0 (layout 6) liga os dois e tira data e clima da ilha. O `ShellController` só existe no app (os testes passam uma barra do Windows de mentira e uma energia falsa).
-- **Espaço da barra**: o `TaskbarHider` esconde `Shell_TrayWnd`/`Shell_SecondaryTrayWnd` e define a área útil de cada monitor como a tela menos a altura da barra do Ventude (48 px × escala do monitor). Com "ocultar automaticamente", a área útil é a tela toda e a barra desce até o mouse encostar embaixo. Em tela cheia (jogos, vídeos), a barra some de vez e não volta ao encostar o mouse embaixo. Tela cheia = janela não maximizada cuja área cliente cobre o monitor (ou sem barra de título cobrindo o monitor), ou Direct3D exclusivo/apresentação pelo `SHQueryUserNotificationState`.
-- **Agrupamento**: janela e fixado casam pelo AppUserModelID (`SHGetPropertyStoreForWindow`), pela família do pacote da Loja (`WindowsApps\Nome_versão__editor`) ou pelo .exe (atalhos .lnk resolvidos). Apps da Loja usam o ícone de `shell:AppsFolder\AppID`.
-- **Fixados e histórico**: tabelas `pins` (lugar `taskbar`/`start`) e `launches` (Pesquisas recentes) no SQLite. Na primeira abertura, a barra começa com os fixados da barra do Windows e o Iniciar com apps conhecidos que estiverem instalados.
-- **Tecla Windows**: `WinKeyLogic` (o mesmo da 1.2) num hook `WH_KEYBOARD_LL`; Win sozinha abre/fecha a Pesquisa e Win + S abre. Teclas injetadas (Visão de tarefas, Win + D, Win + P enviados pela barra) passam direto.
-- **Energia**: tudo passa por `AppContext.request_power()`. Com o Shell, o `PowerFx` abre uma cortina por monitor, escurece, mostra a despedida com a contagem (Esc/Cancelar desistem), escurece de vez, executa e (bloquear/suspender/hibernar) some depois. Se desligar/reiniciar não acontecer em 15 s, a cortina sai e avisa.
-- **Vidro**: `SetWindowCompositionAttribute` (acrylic) + cantos arredondados e borda do Windows 11 via DWM; sem suporte, as janelas ficam opacas.
+| Crate | O que tem |
+|---|---|
+| `ventude-core` | Pastas de dados (`paths`), o banco único `ventude.db` (`store`, SQLite pelo `rusqlite`), ajustes tipados com padrões e limites (`config`), segredos com DPAPI (`secrets`), log rotativo (`logs`), busca universal com apelidos e pontuação (`search`), catálogo do Shell (`apps`), sites conhecidos (`sites`), calculadora (`calc`), timer e Pomodoro (`timer`), Estante (`shelf`), central de notificações (`notices`), datas e tamanhos em pt-BR (`fmt`) e o cofre da pasta privativa (`vault`, Argon2id + AES-256-GCM). |
+| `ventude-win` | Áudio (Core Audio e a `IPolicyConfig` para trocar o dispositivo padrão), mídia (GlobalSystemMediaTransportControls), OCR (`Windows.Media.Ocr`), notificações dos outros apps (`UserNotificationListener`), hardware (PDH, NVML, rede, ping), janelas abertas e a barra de tarefas (`taskbar`), tecla Windows e Win + 1..9 por hook de baixo nível (`keys`), tela cheia (`window`), energia (`power`), luz noturna, rádios, privacidade (microfone e câmera em uso), bandeja, ícones e miniaturas reais (`IShellItemImageFactory`), menu de contexto e operações com arquivos (`IFileOperation`), arrastar e soltar por OLE, área de transferência, captura de tela, atalhos `.lnk`, registro e DWM. |
+| `ventude-surface` | Plataforma própria do Slint: cada superfície é uma janela em camadas (`UpdateLayeredWindowIndirect`) com transparência por pixel, clique atravessando o que é transparente, sem roubar o foco e com DPI por monitor. O Slint desenha num bitmap de 32 bits que vai direto para o Windows. Também traz o teclado (incluindo emoji fora do BMP) e as janelas comuns que precisam de miniatura ao vivo do DWM. |
+| `ventude-limits` | Um módulo por IA (`claude`, `antigravity`, `codex`, `copilot`, `cursor`, `grok`) sobre um modelo comum (`model`: janelas de uso, relatório e erros). `net` tem dois clientes do `wreq`: um normal e um com a cara do Chrome (TLS/HTTP2) para os sites atrás do Cloudflare. `web` entende o que se cola do navegador (cookie, cabeçalhos, "Copiar como cURL" bash/cmd/PowerShell). |
+| `ventude-services` | Clima (Open-Meteo), mercado (Yahoo Finance), notícias (RSS/Atom), letras sincronizadas (lrclib.net) e a atualização automática (Releases do GitHub, com conferência do SHA-256 do instalador). Tudo com cache no `ventude.db`. |
 
-## Threads
+## O app (`apps/ventude`)
 
-- **Interface (Qt):** tudo que desenha.
-- **Pool `ventude-*` (4 threads):** HTTP, leitura de credenciais, descoberta do Antigravity. O resultado volta por sinal Qt enfileirado (`Tasks.run(..., done=...)`).
-- **`ventude-media`:** loop asyncio do WinRT; eventos chegam à interface por sinais.
-- **`ventude-audio`:** COM inicializado uma vez; fila de comandos de áudio que junta os repetidos (só o último valor de um slider é aplicado) e relê o estado depois de cada lote.
-- **`ventude-keys`:** só com "Tecla Windows abre a Pesquisa do Ventude" ligado: hook `WH_KEYBOARD_LL` com laço de mensagens próprio, para a digitação nunca depender da thread da interface. A decisão de cada tecla fica em `WinKeyLogic` (testável sem hook).
-- **`ventude-icons`:** COM em STA; carrega os ícones reais do Windows em fila e entrega `QImage` à interface (o `QPixmap` é feito na thread da interface).
-- **Leituras do Sistema, privacidade, lista de janelas da barra, bandeja e arquivos recentes** rodam no pool; o `HardwareMonitor` faz uma leitura por vez.
+Uma única thread de interface roda o laço do Slint; o trabalho pesado vai para threads (rede, índice da busca, ícones em STA, áudio, hook de teclado) e volta para a interface por `slint::invoke_from_event_loop`.
 
-## Serviços que mexem no sistema
+| Módulo | Papel |
+|---|---|
+| `main.rs` | Começo: instância única pelo canal local, log, ajustes, superfícies e o laço. |
+| `island.rs` | A ilha: pílula (hora, data, música, clima, métricas, anéis, pontos de privacidade, volume), painel com abas em grupos, Controles, menus, avisos e o relógio interno (`tick`). Os módulos abaixo são filhos dele (`#[path]`). |
+| `pages.rs` | Atalhos, Estante, soltar coisas na ilha e o histórico da área de transferência. |
+| `limits.rs` | Agenda as consultas das IAs, guarda o último valor e avisa quando algo muda. |
+| `launcher.rs`, `command.rs`, `finder.rs` | O Lançador (Menu Iniciar), o motor da busca e o índice em segundo plano (atalhos do Menu Iniciar, apps da Loja, pastas e arquivos). |
+| `dock.rs`, `dock_model.rs`, `previews.rs` | A Doca no lugar da barra de tarefas, agrupando janelas por app, prévias ao vivo do DWM e arrastar para reordenar. |
+| `center.rs` | Notificações e a página Em segundo plano. |
+| `fx.rs`, `hole.rs` | Cortina de energia ("Até logo!" / "Bom dia!"), tela de bloqueio e o "buraco negro" (Windows 3×). |
+| `echo.rs` | Eco: o relógio nos monitores secundários. |
+| `tools.rs` | Conta-gotas e captura de texto (OCR). |
+| `prefs.rs` | A janela de Ajustes. |
+| `host.rs`, `ipc.rs` | Janela escondida (atalho global, ícone da bandeja, mudanças de tela) e o canal `\\.\pipe\ventude-<usuário>`. |
+| `upgrade.rs` | Procura, baixa, confere e instala a atualização. |
 
-Nenhum serviço que altera o Windows roda antes de `AppContext.start()` / `ShellController.start()` (chamados só pelo app): os testes criam o contexto sem iniciar nada. A barra de tarefas e o hook de teclado têm várias camadas de restauração: desligar o ajuste, `aboutToQuit`, `atexit`, `sys.excepthook` (`ShellController.emergency`) e, para um processo morto à força, o marcador `barra-escondida.json` lido na próxima abertura (que também devolve a área útil original de cada monitor).
+A interface fica em `apps/ventude/ui/` (`island.slint`, `launcher.slint`, `dock.slint`, `settings.slint`, `fx.slint`, `menu.slint`, `preview.slint`, `tools.slint`, `echo.slint`), reunidos em `app.slint`. Cores, fontes e curvas de animação ficam no global `T` (paleta "Brisa"); os ícones SVG e as imagens são embutidos no executável pelo `build.rs`.
 
-## Limites das IAs
+## O explorador (`apps/ventude-explorer`)
 
-Cada provedor é uma função `fetch(FetchContext) -> Report`. O `LimitsManager`:
+Janela comum do Slint (winit), com vidro e cantos do Windows 11 pelo DWM. `listing.rs` lê as pastas numa thread, ordena como o Explorer e faz o filtro e a busca; `app.rs` cuida de abas, histórico, seleção, ícones sob demanda, menus próprios, confirmações, arrastar e soltar e da pasta privativa (sobre o `vault` do núcleo). As preferências ficam no mesmo `ventude.db` (`meta`, chave `explorer`).
 
-1. Consulta as IAs ligadas a cada N minutos (padrão 5) e o Antigravity a cada 2 min. IAs desligadas não fazem rede.
-2. Em falha passageira, mantém as últimas janelas com `state="stale"` e mostra o motivo.
-3. Guarda o último relatório no cache, então a ilha abre já com os números.
-4. Calcula o uso "efetivo": quando o horário de renovação passa, a janela aparece zerada até a próxima leitura.
-5. Avisa ao cruzar 80% e 95% e quando uma janela que estava acima de 50% renova.
+## Dados
 
-A tabela de Ajustes guarda quais IAs têm anel (`ring_providers`) e qual janela cada anel segue (`pinned_limits_json`, a mesma do alfinete). O anel de cada IA mostra a janela fixada pelo alfinete (Ajustes guardam a chave da janela) ou, sem alfinete, a mais apertada. No Antigravity, o automático considera só os modelos Gemini; cada modelo é uma linha, agrupada por família.
+- `%APPDATA%\Ventude\ventude.db`: ajustes (`LAYOUT_VERSION` 9), atalhos, fixados, histórico, agenda, tarefas, Estante, notificações, cache dos serviços e segredos protegidos pelo DPAPI. É o mesmo esquema da 3.0 em Python: quem atualiza não perde nada.
+- `%APPDATA%\Ventude\ventude.log`: log rotativo de 1 MB.
+- `%APPDATA%\Ventude\privado`: a pasta privativa cifrada.
+- `VENTUDE_HOME` e `VENTUDE_USER_HOME` trocam essas pastas (testes e desenvolvimento).
 
-## Interface
+## Shell seguro
 
-- A ilha é uma única janela sem moldura, translúcida e sempre no topo (`Qt.Tool`, fora do Alt+Tab).
-- A geometria anima entre pílula (38 px) e painel (860×568) numa curva de mola (`motion.easing("mola")`, passa
-  um tiquinho do tamanho e assenta); fechando, recolhe direto. Ao abrir, o painel já fica no tamanho final,
-  recortado pela ilha que cresce, e aparece com um fade junto da animação.
-- Parada, a superfície da ilha (fundo, brilho "aurora" e fio de luz) fica num pixmap: os filhos que se
-  repintam (equalizador, relógio, barras) não refazem gradientes a cada quadro.
-- **Abas em grupos** (`config.TAB_GROUPS`): Sistema + Áudio, Estante + Atalhos, Agenda + Tarefas e Mercado +
-  Notícias dividem uma aba. A aba ativa cresce com os nomes lado a lado (o tracinho em gradiente marca a página
-  aberta) e o indicador desliza até ela. Cada página continua sendo um módulo que liga e desliga sozinho.
-- Trocar de página desliza a página nova do lado da aba clicada, com fade.
-- **Controles** (Win + A, botão do cabeçalho, botão da ponta direita da Doca e do rodapé do Lançador): Rede,
-  Cafeína, Microfone, Foco 25, Luz noturna, Silêncio, Conta-gotas e Texto da tela.
-- A ilha inteira aceita arrastar arquivos: abre nos Atalhos e não fecha enquanto o arraste dura.
-- As páginas são criadas sob demanda. Páginas desligadas nos Ajustes não são criadas e não fazem rede.
-- Fonte: a do sistema (Segoe UI Variable no Windows 11, Segoe UI no 10). Ícones em SVG, desenhados na
-  densidade da maior tela (no mínimo 2x); `theme.font()` e `theme.color()` ficam em cache.
+Com o Ventude Shell ligado, a Doca esconde a barra de tarefas do Windows e reserva a área útil. Um marcador em disco garante que a barra volta ao desligar o Shell, ao fechar o Ventude, em qualquer pânico e até depois de um fechamento forçado (o próximo início restaura).
 
-## Movimento
+## Testes
 
-`motion.BEZIERS` guarda as curvas da casa (as mesmas do CSS `cubic-bezier`): `padrao`, `enfase` (arranca rápido
-e assenta devagar), `saida`, `suave`, `mola` e `mola_leve`. `motion.easing(nome)` devolve uma `QEasingCurve`
-nativa (a interpolação roda no C++) e `motion.named(nome)` a mesma curva em Python para o `Tween`. Todas as
-durações passam por `motion.ms()`, que respeita a velocidade escolhida nos Ajustes e o "sem animações" do
-Windows.
+`cargo test --workspace` roda os testes de cada crate e dos dois apps. Os provedores de limites recebem o HTTP por injeção, então os testes nunca leem logins reais da máquina. Para ver o app na tela sem mexer nos dados reais, use `VENTUDE_HOME`/`VENTUDE_USER_HOME` com pastas de teste.

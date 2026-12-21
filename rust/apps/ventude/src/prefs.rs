@@ -21,18 +21,18 @@ const HEIGHT: f32 = 640.0;
 
 const SECTIONS: &[(&str, &str, &str)] = &[
     ("geral", "Geral", "settings"),
+    ("ias", "Limites das IAs", "gauge"),
     ("ilha", "Ilha", "spark"),
+    ("abas", "Abas", "home"),
     ("shell", "Ventude Shell", "monitor"),
     ("bloqueio", "Bloqueio", "lock"),
-    ("abas", "Abas", "home"),
-    ("ias", "Limites das IAs", "gauge"),
     ("sobre", "Sobre", "info"),
 ];
 
 const MODULES: &[(&str, &str, &str)] = &[
     ("limits", "IAs", "Anéis e janelas de uso do Claude, Gemini, Grok, Codex, Cursor e Copilot."),
     ("hardware", "Sistema", "Processador, GPU, memória, disco, rede e bateria."),
-    ("audio", "Som", "Volume de cada app, saída e microfone."),
+    ("audio", "Áudio", "Volume de cada app, saída e microfone."),
     ("agenda", "Agenda", "Compromissos e lembretes."),
     ("tasks", "Tarefas", "Listas e tarefas do dia."),
     ("weather", "Clima", "Agora e os próximos dias."),
@@ -43,7 +43,8 @@ const MODULES: &[(&str, &str, &str)] = &[
 ];
 
 /// IA, nome, opções de fonte e (segredo, onde pegar).
-const PROVIDERS: &[(&str, &str, &[(&str, &str)], &[(&str, &str, &str)])] = &[
+type Provider = (&'static str, &'static str, &'static [(&'static str, &'static str)], &'static [(&'static str, &'static str, &'static str)]);
+const PROVIDERS: &[Provider] = &[
     (
         "claude",
         "Claude",
@@ -449,6 +450,9 @@ impl App {
             "replace_taskbar" | "dock_mode" | "taskbar_all_monitors" => {
                 self.sync_keys();
                 self.sync_dock();
+                if let Some(ui) = self.ui() {
+                    ui.set_shell_on(self.settings.replace_taskbar);
+                }
             }
             "monitor_index" => {
                 self.place();

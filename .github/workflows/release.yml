@@ -1,6 +1,7 @@
 # A cada push na main: testa o workspace em Rust, compila o Ventude.exe e o explorador num Windows
 # real, monta o instalador e publica uma Release. A primeira de cada linha X.Y é a versão do
-# rust/Cargo.toml (ex.: 3.0.0); as seguintes sobem só o último número (3.0.1, 3.0.2...).
+# rust/Cargo.toml (ex.: 4.0.0); as seguintes sobem só o último número (4.0.1, 4.0.2...).
+# Notas escritas à mão em .github/release-notes/<versão>.md têm preferência sobre o git log.
 name: Release
 
 on:
@@ -93,8 +94,11 @@ jobs:
       - name: Notas da versão
         shell: bash
         run: |
+          custom=".github/release-notes/${{ steps.version.outputs.version }}.md"
           prev=$(git describe --tags --abbrev=0 --match 'v*' 2>/dev/null || true)
-          if [ -n "$prev" ]; then
+          if [ -f "$custom" ]; then
+            cp "$custom" notes.md
+          elif [ -n "$prev" ]; then
             git log "$prev..HEAD" --no-merges --pretty='- %s' > notes.md
           else
             git log -n 15 --no-merges --pretty='- %s' > notes.md

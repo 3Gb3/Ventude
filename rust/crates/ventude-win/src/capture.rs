@@ -47,7 +47,7 @@ impl Shot {
     /// RGBA (para mostrar na tela).
     pub fn rgba(&self) -> Vec<u8> {
         let mut out = self.bgra.clone();
-        for p in out.chunks_exact_mut(4) {
+        for p in out.as_chunks_mut::<4>().0 {
             p.swap(0, 2);
             p[3] = 255;
         }

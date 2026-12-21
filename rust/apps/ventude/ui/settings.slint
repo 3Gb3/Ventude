@@ -24,8 +24,7 @@ component Switch inherits Rectangle {
     width: 40px;
     height: 22px;
     border-radius: 11px;
-    background: root.on ? T.accent : T.surface3;
-    animate background { duration: 140ms; }
+    background: root.on ? T.brand : T.surface3;
     Rectangle {
         width: 16px;
         height: 16px;
@@ -51,7 +50,7 @@ component Segment inherits Rectangle {
     border-radius: 9px;
     background: root.active ? T.accent-soft : touch.has-hover ? T.surface3 : T.surface2;
     border-width: 1px;
-    border-color: root.active ? #6EE7B766 : T.hairline;
+    border-color: root.active ? #5EE6C166 : T.hairline;
     label := Text {
         text: root.text;
         color: root.active ? T.accent : T.text2;
@@ -176,7 +175,7 @@ component RowView inherits VerticalLayout {
                 border-radius: 9px;
                 background: T.surface2;
                 border-width: 1px;
-                border-color: field.has-focus ? #6EE7B788 : T.hairline;
+                border-color: field.has-focus ? #5EE6C188 : T.hairline;
                 field := TextInput {
                     x: 10px;
                     width: parent.width - 20px;
@@ -199,7 +198,7 @@ component RowView inherits VerticalLayout {
                     border-radius: 9px;
                     background: T.surface2;
                     border-width: 1px;
-                    border-color: secret.has-focus ? #6EE7B788 : T.hairline;
+                    border-color: secret.has-focus ? #5EE6C188 : T.hairline;
                     secret := TextInput {
                         x: 10px;
                         width: parent.width - 20px;

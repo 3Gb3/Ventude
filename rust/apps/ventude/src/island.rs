@@ -30,13 +30,29 @@ const SURFACE: (f32, f32) = (920.0, 620.0);
 
 /// Cores dos anéis, como `theme.PROVIDER_COLORS`.
 const PROVIDER_COLORS: &[(&str, u32)] = &[
-    ("claude", 0xE38B67),
-    ("antigravity", 0x78A6FF),
-    ("grok", 0xB49BFF),
-    ("codex", 0xD7DCE3),
-    ("cursor", 0xF58FB8),
-    ("copilot", 0x5ED3E6),
+    ("claude", 0xE8916D),
+    ("antigravity", 0x7CA8FF),
+    ("grok", 0xB79EFF),
+    ("codex", 0xD9DEE6),
+    ("cursor", 0xF592BC),
+    ("copilot", 0x5ED6E8),
 ];
+/// Páginas da ilha: chave, nome e ícone.
+const PAGES: &[(&str, &str, &str)] = &[
+    ("home", "Início", "home"),
+    ("limits", "IAs", "gauge"),
+    ("hardware", "Sistema", "cpu"),
+    ("audio", "Áudio", "volume"),
+    ("shortcuts", "Atalhos", "apps"),
+    ("shelf", "Estante", "inbox"),
+    ("agenda", "Agenda", "calendar"),
+    ("tasks", "Tarefas", "check-square"),
+    ("weather", "Clima", "cloud-sun"),
+    ("market", "Mercado", "chart"),
+    ("news", "Notícias", "news"),
+];
+/// Abas da ilha: páginas irmãs dividem uma aba só (ativa, ela mostra os nomes lado a lado).
+const TAB_GROUPS: &[&[&str]] = &[&["home"], &["limits"], &["hardware", "audio"], &["shelf", "shortcuts"], &["agenda", "tasks"], &["weather"], &["market", "news"]];
 const WEATHER_EVERY: Duration = Duration::from_secs(20 * 60);
 const FEED_EVERY: Duration = Duration::from_secs(5 * 60);
 const TOAST_FOR: Duration = Duration::from_secs(5);
@@ -86,7 +102,7 @@ enum MenuCtx {
 }
 
 fn provider_color(provider: &str) -> Color {
-    let rgb = PROVIDER_COLORS.iter().find(|(k, _)| *k == provider).map(|(_, c)| *c).unwrap_or(0xA3A9B5);
+    let rgb = PROVIDER_COLORS.iter().find(|(k, _)| *k == provider).map(|(_, c)| *c).unwrap_or(0xA8AFBF);
     Color::from_rgb_u8((rgb >> 16) as u8, (rgb >> 8) as u8, rgb as u8)
 }
 
@@ -193,7 +209,6 @@ struct App {
     hw_mode: HwMode,
     caffeine: bool,
     /// Bluetooth ligado (None: sem adaptador) e o nome do Wi-Fi, lidos ao abrir os Controles.
-    bluetooth: Option<bool>,
     wifi_name: Option<String>,
     toast_until: Option<Instant>,
     feeds_at: HashMap<&'static str, Instant>,
@@ -222,6 +237,8 @@ struct App {
     caffeine_until: Option<Instant>,
     /// O Windows Update espera reiniciar (mostra "Atualizar e reiniciar").
     power_pending: bool,
+    /// Última página aberta em cada aba de grupo (chave da primeira página do grupo).
+    tab_memory: HashMap<&'static str, String>,
     volume_flash_seq: u64,
     keys: Option<ventude_win::keys::KeyboardHook>,
     _timers: Vec<Timer>,
@@ -322,25 +339,56 @@ impl App {
         }
         ui.set_anim(s.animation_ms().max(1));
         ui.set_pill_weather(s.pill_weather);
-        let mut tabs = vec![TabData { key: "home".into(), label: "Início".into(), icon: "home".into() }];
-        let all = [
-            ("limits", "IAs", "gauge"),
-            ("hardware", "Sistema", "cpu"),
-            ("audio", "Som", "volume"),
-            ("shortcuts", "Atalhos", "apps"),
-            ("shelf", "Estante", "inbox"),
-            ("agenda", "Agenda", "calendar"),
-            ("tasks", "Tarefas", "check-square"),
-            ("weather", "Clima", "cloud-sun"),
-            ("market", "Mercado", "chart"),
-            ("news", "Notícias", "news"),
-        ];
-        for (key, label, icon) in all {
-            if s.module_enabled(key) {
-                tabs.push(TabData { key: key.into(), label: label.into(), icon: icon.into() });
+        ui.set_shell_on(s.replace_taskbar);
+        ui.set_tabs(model(self.tab_groups()));
+    }
+
+    /// As abas: páginas irmãs dividem uma aba (Sistema + Áudio, Estante + Atalhos, Agenda +
+    /// Tarefas, Mercado + Notícias). Só entram as páginas ligadas em Ajustes > Abas.
+    fn tab_groups(&self) -> Vec<TabData> {
+        TAB_GROUPS
+            .iter()
+            .filter_map(|group| {
+                let members: Vec<&(&str, &str, &str)> = group.iter().filter_map(|k| PAGES.iter().find(|(key, _, _)| key == k)).filter(|(key, _, _)| self.settings.module_enabled(key)).collect();
+                let first = members.first()?;
+                let current = self.tab_memory.get(first.0).filter(|k| members.iter().any(|(key, _, _)| *key == k.as_str())).cloned().unwrap_or_else(|| first.0.to_string());
+                Some(TabData {
+                    icon: first.2.into(),
+                    keys: model(members.iter().map(|(k, _, _)| SharedString::from(*k)).collect()),
+                    labels: model(members.iter().map(|(_, l, _)| SharedString::from(*l)).collect()),
+                    current: current.into(),
+                })
+            })
+            .collect()
+    }
+
+    /// Ctrl + 1..9: a aba de mesmo número (a página que estava aberta nela).
+    fn tab_key(&mut self, text: &str) -> bool {
+        match text {
+            // Ctrl + K: a barra de comandos (a busca do Lançador entende t:, a:, timer, pomodoro...)
+            "k" => {
+                if let Some(ui) = self.ui() {
+                    ui.invoke_close_panel();
+                }
+                launcher::later(Duration::from_millis(120), |app| app.open_launcher("", ""));
+                return true;
+            }
+            "," => {
+                self.open_settings();
+                return true;
+            }
+            _ => {}
+        }
+        let Some(n) = text.chars().next().and_then(|c| c.to_digit(10)).filter(|n| (1..=9).contains(n)) else { return false };
+        let Some(group) = self.tab_groups().into_iter().nth(n as usize - 1) else { return true };
+        if let Some(ui) = self.ui() {
+            let key = group.current.to_string();
+            if ui.get_tab().as_str() != key {
+                ui.set_tab(key.as_str().into());
+                self.tab_changed(&key);
             }
         }
-        ui.set_tabs(model(tabs));
+        true
     }
 
     /// Hora e data da pílula (a cada segundo; só redesenha quando muda), posição da música e
@@ -471,6 +519,7 @@ impl App {
             ventude_surface::set_activatable(ui.window(), false);
             ui.set_controls(false);
         }
+        self.dock_controls_state(false);
         self.sync_hw_mode();
         self.audio(audio::Command::Watch(false));
     }
@@ -821,12 +870,11 @@ impl App {
             _ => false,
         };
         let expanded = self.ui().is_some_and(|u| u.get_expanded());
-        if new_track && self.settings.toast_music && !expanded {
-            if let Some(s) = state.as_ref().filter(|s| s.is_playing()) {
+        if new_track && self.settings.toast_music && !expanded
+            && let Some(s) = state.as_ref().filter(|s| s.is_playing()) {
                 let text = if s.artist.is_empty() { s.title.clone() } else { format!("{} · {}", s.title, s.artist) };
                 self.show_toast("music", &text);
             }
-        }
         self.media_state = state;
         if new_track || self.media_state.is_none() {
             self.lyrics_for_track();
@@ -895,6 +943,16 @@ impl App {
     /// Roda na pílula: volume em passos de 2%, com a barra dentro da pílula por 1,2 s.
     fn pill_wheel(&mut self, step: i32) {
         if step == 0 {
+            return;
+        }
+        // Shift + roda: faixa anterior / próxima
+        if ventude_win::dwm::shift_down() {
+            let command = if step > 0 { "previous" } else { "next" };
+            if test_dir().is_some() {
+                test_action(&format!("musica {command}"));
+            } else {
+                self.media_command(command);
+            }
             return;
         }
         if test_dir().is_some() {
@@ -1305,6 +1363,15 @@ impl App {
     }
 
     fn tab_changed(&mut self, tab: &str) {
+        // lembra a página aberta de cada grupo (clicar na aba fechada volta nela)
+        if let Some(group) = TAB_GROUPS.iter().find(|g| g.contains(&tab))
+            && self.tab_memory.get(group[0]).map(String::as_str) != Some(tab)
+        {
+            self.tab_memory.insert(group[0], tab.to_string());
+            if let Some(ui) = self.ui() {
+                ui.set_tabs(model(self.tab_groups()));
+            }
+        }
         self.sync_hw_mode();
         self.sync_hardware();
         self.audio(audio::Command::Watch(tab == "audio"));
@@ -1548,27 +1615,26 @@ impl App {
         self.open_controls();
     }
 
-    fn open_controls(&mut self) {
+    pub fn open_controls(&mut self) {
         self.set_user_hidden(false);
         if let Some(ui) = self.ui() {
             ui.set_controls(true);
         }
+        self.dock_controls_state(true);
         self.audio(audio::Command::Watch(true));
         self.refresh_controls();
         self.open_pinned();
         self.read_radios();
     }
 
-    /// Bluetooth e Wi-Fi numa thread (as APIs do Windows bloqueiam).
+    /// Nome do Wi-Fi numa thread (a API do Windows bloqueia).
     fn read_radios(&self) {
         if test_dir().is_some() {
             return;
         }
         std::thread::spawn(|| {
-            let bluetooth = ventude_win::radios::bluetooth();
             let wifi = ventude_win::radios::wifi_ssid();
             on_ui(move |app| {
-                app.bluetooth = bluetooth;
                 app.wifi_name = wifi;
                 app.refresh_controls();
             });
@@ -1607,19 +1673,17 @@ impl App {
             None => tile("night", "night", "Luz noturna", "Configurar", false),
         };
         let quiet = self.settings.quiet_mode;
+        // Ventude 3: as ferramentas da tela viraram teclas; saíram Bluetooth e Projetar (a busca
+        // ainda acha "bluetooth"; Projetar era só o Win + P).
         let tiles = vec![
             network,
-            match self.bluetooth {
-                Some(true) => tile("bluetooth", "bluetooth", "Bluetooth", "Ligado", true),
-                Some(false) => tile("bluetooth", "bluetooth", "Bluetooth", "Desligado", false),
-                None => tile("bluetooth", "bluetooth", "Bluetooth", "Configurar", false),
-            },
             tile("caffeine", "coffee", "Cafeína", if self.caffeine { "Tela acesa" } else { "Desligada" }, self.caffeine),
             mic,
             tile("focus", "focus", "Foco 25", if running { "Em andamento" } else { "25 min" }, running),
             night,
-            tile("project", "monitor", "Projetar", "Win + P", false),
             tile("quiet", if quiet { "bell-off" } else { "bell" }, "Silêncio", if quiet { "Só o essencial" } else { "Avisos ligados" }, quiet),
+            tile("color", "pipette", "Conta-gotas", "Copia uma cor", false),
+            tile("ocr", "scan", "Texto da tela", "Copia o texto", false),
         ];
         ui.set_quick_tiles(model(tiles));
     }
@@ -1635,28 +1699,11 @@ impl App {
                 close(self);
                 let _ = self.run_action(Action::Open { kind: "system".into(), target: "ms-settings:network-status".into(), label: "Rede".into() });
             }
-            "bluetooth" => match self.bluetooth {
-                Some(on) if test_dir().is_some() => {
-                    test_action(if on { "bluetooth desligar" } else { "bluetooth ligar" });
-                    self.bluetooth = Some(!on);
-                }
-                Some(on) => {
-                    std::thread::spawn(move || {
-                        let result = ventude_win::radios::set_bluetooth(!on);
-                        on_ui(move |app| match result {
-                            Ok(()) => {
-                                app.bluetooth = Some(!on);
-                                app.refresh_controls();
-                            }
-                            Err(e) => app.show_toast("bluetooth", &e),
-                        });
-                    });
-                }
-                None => {
-                    close(self);
-                    let _ = self.run_action(Action::Open { kind: "system".into(), target: "ms-settings:bluetooth".into(), label: "Bluetooth".into() });
-                }
-            },
+            "color" | "ocr" => {
+                let mode: &'static str = if key == "color" { "color" } else { "ocr" };
+                close(self);
+                launcher::later(Duration::from_millis(220), move |app| app.start_tool(mode));
+            }
             "caffeine" => {
                 self.caffeine_until = None;
                 self.toggle_caffeine();
@@ -1858,7 +1905,6 @@ pub fn run() -> Result<(), slint::PlatformError> {
         hw,
         hw_mode: HwMode::Off,
         caffeine: false,
-        bluetooth: None,
         wifi_name: None,
         toast_until: None,
         feeds_at: HashMap::new(),
@@ -1883,6 +1929,7 @@ pub fn run() -> Result<(), slint::PlatformError> {
         countdown: ventude_core::timer::Timer::default(),
         caffeine_until: None,
         power_pending: ventude_win::power::update_pending(),
+        tab_memory: HashMap::new(),
         volume_flash_seq: 0,
         keys: None,
         _timers: timers,
@@ -1945,6 +1992,8 @@ pub fn run() -> Result<(), slint::PlatformError> {
     ui.on_media_command(|c| with_app(move |app| app.media_command(&c)));
     ui.on_privacy_mic(|| with_app(|app| app.audio(audio::Command::ToggleMic)));
     ui.on_power_menu(|| with_app(App::power_menu));
+    ui.on_open_controls_panel(|| with_app(App::open_controls));
+    ui.on_tab_key(|text| with_app_ret(move |app| app.tab_key(&text)).unwrap_or(false));
     ui.on_pill_wheel(|step| with_app(move |app| app.pill_wheel(step)));
     ui.on_seek(|v| with_app(move |app| app.seek(v)));
     ui.on_set_master(|v| with_app(move |app| app.audio(audio::Command::Master(v))));
