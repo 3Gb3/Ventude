@@ -48,6 +48,7 @@ Source: "..\dist\Ventude\*"; DestDir: "{app}"; Flags: ignoreversion recursesubdi
 [Icons]
 Name: "{autodesktop}\Ventude"; Filename: "{app}\Ventude.exe"; Comment: "Dynamic Island do Ventude"
 Name: "{autoprograms}\Ventude"; Filename: "{app}\Ventude.exe"; Comment: "Dynamic Island do Ventude"
+Name: "{autoprograms}\Explorador do Ventude"; Filename: "{app}\ventude-explorer.exe"; Comment: "Explorador de arquivos do Ventude"
 
 [Registry]
 ; Só apaga o "Iniciar com o Windows" ao desinstalar (quem cria é o próprio app).

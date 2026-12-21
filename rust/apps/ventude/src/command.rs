@@ -627,6 +627,15 @@ pub fn open_target(kind: &str, target: &str, explorer: Option<&Path>) -> Result<
     ventude_win::launch::open(target, 0)
 }
 
+pub const WINDOWS_EXPLORER: &str = r"C:\Windows\explorer.exe";
+
+/// É o Explorador de Arquivos do Windows (pelo .exe, pelo AppID ou pelo atalho do Menu Iniciar)?
+pub fn is_windows_explorer(target: &str, label: &str) -> bool {
+    target.eq_ignore_ascii_case(WINDOWS_EXPLORER)
+        || target.eq_ignore_ascii_case("Microsoft.Windows.Explorer")
+        || (target.to_lowercase().ends_with(".lnk") && matches!(label.to_lowercase().as_str(), "explorador de arquivos" | "file explorer"))
+}
+
 /// Mostra o arquivo na pasta (no explorador do Ventude, se houver).
 pub fn reveal(path: &str, explorer: Option<&Path>) -> Result<(), String> {
     match explorer {
@@ -655,6 +664,15 @@ mod tests {
 
     fn t(h: u32, m: u32) -> Option<NaiveTime> {
         NaiveTime::from_hms_opt(h, m, 0)
+    }
+
+    #[test]
+    fn recognizes_windows_explorer() {
+        assert!(is_windows_explorer(r"c:\windows\EXPLORER.EXE", "Explorador"));
+        assert!(is_windows_explorer("Microsoft.Windows.Explorer", "Explorador de Arquivos"));
+        assert!(is_windows_explorer(r"C:\x\File Explorer.lnk", "File Explorer"));
+        assert!(!is_windows_explorer(r"C:\x\Internet Explorer.lnk", "Internet Explorer"));
+        assert!(!is_windows_explorer(r"C:\x\Explorador do Ventude.lnk", "Explorador do Ventude"));
     }
 
     #[test]

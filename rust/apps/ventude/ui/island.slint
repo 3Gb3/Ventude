@@ -292,7 +292,7 @@ export struct LimitData { name: string, label: string, used: float, known: bool,
 // Uma aba é um grupo de páginas irmãs (ex.: Agenda + Tarefas); `current` é a última aberta nele.
 export struct TabData { icon: string, keys: [string], labels: [string], current: string }
 export struct MediaData { has: bool, title: string, artist: string, lyric: string, playing: bool, progress: float, elapsed: string, total: string, art: image, has-art: bool, can-seek: bool, can-prev: bool, can-next: bool }
-export struct WeatherData { has: bool, place: string, temp: string, icon: string, description: string, details: string, rain: string }
+export struct WeatherData { has: bool, place: string, city: string, temp: string, icon: string, description: string, details: string, rain: string }
 export struct DayWeather { name: string, icon: string, max: string, min: string, rain: string }
 export struct HourWeather { time: string, icon: string, temp: string, rain: string }
 export struct MetricData { key: string, label: string, value: string, detail: string, pct: float, icon: string, history: [float] }
@@ -896,6 +896,7 @@ component Field inherits Rectangle {
     in property <string> placeholder;
     in-out property <string> text <=> input.text;
     callback accepted();
+    callback focused();
     height: 34px;
     border-radius: 10px;
     background: T.surface2;
@@ -918,12 +919,95 @@ component Field inherits Rectangle {
         color: T.text;
         font-size: 13px;
         single-line: true;
+        changed has-focus => {
+            if self.has-focus {
+                root.focused();
+            }
+        }
         accepted => {
             root.accepted();
         }
     }
     public function focus-input() {
         input.focus();
+    }
+}
+
+// Cor do ícone do tempo (sol âmbar, chuva azul, lua lilás...).
+global Sky {
+    public pure function tint(icon: string) -> color {
+        return icon == "sun" || icon == "cloud-sun" || icon == "storm" ? #F6C35B
+            : icon == "rain" ? #6FB6FF
+            : icon == "moon" || icon == "cloud-moon" || icon == "night" ? #B9BFFF
+            : icon == "snow" ? #CFE8FF
+            : #C3CCDA;
+    }
+}
+
+// Pílula pequena de ação (timers do Início).
+component Pill inherits Rectangle {
+    in property <string> text;
+    callback clicked();
+    height: 26px;
+    width: pill-label.preferred-width + 20px;
+    border-radius: 13px;
+    background: pill-touch.pressed ? T.halo-press : pill-touch.has-hover ? T.surface3 : #FFFFFF0A;
+    border-width: 1px;
+    border-color: pill-touch.has-hover ? T.accent-line : T.hairline;
+    pill-label := Text {
+        text: root.text;
+        color: pill-touch.has-hover ? T.text : T.text2;
+        font-size: 11.5px;
+        font-weight: 600;
+    }
+    pill-touch := TouchArea {
+        mouse-cursor: pointer;
+        clicked => {
+            root.clicked();
+        }
+    }
+}
+
+// Atalho grande do "Acesso rápido" do Início.
+component QuickLink inherits Rectangle {
+    in property <string> text;
+    in property <string> icon;
+    in property <color> tint;
+    callback clicked();
+    width: 106px;
+    height: 80px;
+    border-radius: 14px;
+    background: ql-touch.pressed ? T.halo-press : ql-touch.has-hover ? T.surface3 : #FFFFFF08;
+    border-width: 1px;
+    border-color: ql-touch.has-hover ? root.tint.with-alpha(0.4) : #FFFFFF0A;
+    animate background, border-color {
+        duration: 140ms;
+    }
+    Rectangle {
+        y: 12px;
+        width: 34px;
+        height: 34px;
+        border-radius: 11px;
+        background: root.tint.with-alpha(0.16);
+        Image {
+            source: Icons.get(root.icon);
+            colorize: root.tint;
+            width: 18px;
+            height: 18px;
+        }
+    }
+    Text {
+        y: 54px;
+        text: root.text;
+        color: T.text;
+        font-size: 11.5px;
+        font-weight: 600;
+    }
+    ql-touch := TouchArea {
+        mouse-cursor: pointer;
+        clicked => {
+            root.clicked();
+        }
     }
 }
 
@@ -1150,6 +1234,9 @@ export component Island inherits Window {
     in property <int> pending;
     in property <[LimitData]> limits;
     in property <string> limits-status;
+    // Só a janela principal de cada IA (anéis do Início).
+    in property <[LimitData]> home-limits;
+    callback new-task(string);
     // mídia, clima, métricas e avisos
     in property <MediaData> media;
     in property <WeatherData> weather;
@@ -1753,6 +1840,16 @@ export component Island inherits Window {
                         }
                     }
                     Rectangle { }
+                    // Explorador de arquivos do Ventude, sempre à mão
+                    RoundButton {
+                        icon: Icons.folder-open;
+                        clicked => {
+                            root.quick("explorer");
+                        }
+                    }
+                    Rectangle {
+                        width: 6px;
+                    }
                     RoundButton {
                         icon: Icons.sliders;
                         clicked => {
@@ -1781,272 +1878,575 @@ export component Island inherits Window {
                 }
 
                 // ---------------- Início
-                if root.tab == "home": VerticalLayout {
-                    spacing: 14px;
-                    HorizontalLayout {
-                        spacing: 16px;
-                        VerticalLayout {
-                            alignment: start;
-                            spacing: 2px;
-                            Text {
-                                text: root.greeting;
-                                color: T.text2;
-                                font-size: 13px;
-                            }
-                            Text {
-                                text: root.time;
-                                color: T.text;
-                                font-family: "Segoe UI Variable Display";
-                                font-size: 54px;
-                                font-weight: 600;
-                            }
-                            Text {
-                                text: root.long-date;
-                                color: T.text2;
-                                font-size: 14px;
+                if root.tab == "home": Rectangle {
+                    vertical-stretch: 1;
+
+                    // Hoje: relógio, timers, semana e próximo compromisso
+                    Card {
+                        x: 0;
+                        y: 0;
+                        width: 300px;
+                        height: 250px;
+                        clip: true;
+                        Rectangle {
+                            x: -120px;
+                            y: -150px;
+                            width: 380px;
+                            height: 380px;
+                            background: @radial-gradient(circle, #5EE6C130 0%, #42B8F614 34%, #42B8F600 62%);
+                        }
+                        Text {
+                            x: 18px;
+                            y: 14px;
+                            width: parent.width - 36px;
+                            text: root.greeting;
+                            color: T.text2;
+                            font-size: 12.5px;
+                            font-weight: 600;
+                            overflow: elide;
+                        }
+                        Text {
+                            x: 16px;
+                            y: 27px;
+                            text: root.time;
+                            color: T.text;
+                            font-family: "Segoe UI Variable Display";
+                            font-size: 52px;
+                            font-weight: 700;
+                        }
+                        Text {
+                            x: 18px;
+                            y: 95px;
+                            width: parent.width - 36px;
+                            text: root.long-date;
+                            color: T.text2;
+                            font-size: 12.5px;
+                            overflow: elide;
+                        }
+                        HorizontalLayout {
+                            x: 16px;
+                            y: 119px;
+                            height: 26px;
+                            spacing: 6px;
+                            for c in [{ k: "timer:5", t: "5 min" }, { k: "timer:15", t: "15 min" }, { k: "timer:30", t: "30 min" }, { k: "focus", t: "Foco" }]: Pill {
+                                text: c.t;
+                                clicked => {
+                                    root.quick(c.k);
+                                }
                             }
                         }
-                        Rectangle { }
-                        HorizontalLayout {
-                            alignment: end;
-                            spacing: 6px;
-                            for d in root.week: Rectangle {
-                                width: 46px;
-                                height: 72px;
-                                y: 14px;
-                                border-radius: 14px;
-                                background: d.today ? T.accent-soft : T.surface;
-                                VerticalLayout {
-                                    alignment: center;
-                                    spacing: 3px;
-                                    Text {
-                                        text: d.letter;
-                                        color: d.today ? T.accent : T.muted;
-                                        font-size: 11px;
-                                        font-weight: 600;
-                                        horizontal-alignment: center;
-                                    }
-                                    Text {
-                                        text: d.day;
-                                        color: d.today ? T.accent : T.text;
-                                        font-size: 17px;
-                                        font-weight: 600;
-                                        horizontal-alignment: center;
-                                    }
-                                    Rectangle {
-                                        height: 5px;
-                                        Rectangle {
-                                            width: 5px;
-                                            height: 5px;
-                                            border-radius: 2.5px;
-                                            background: d.busy ? (d.today ? T.accent : T.text2) : transparent;
-                                        }
-                                    }
+                        for d[i] in root.week: Rectangle {
+                            x: 14px + i * 39px;
+                            y: 156px;
+                            width: 38px;
+                            height: 46px;
+                            border-radius: 12px;
+                            background: d.today ? @linear-gradient(135deg, #5EE6C1 0%, #42B8F6 100%) : transparent;
+                            Text {
+                                y: 5px;
+                                text: d.letter;
+                                color: d.today ? T.accent-text : T.muted;
+                                font-size: 10px;
+                                font-weight: 700;
+                            }
+                            Text {
+                                y: 18px;
+                                text: d.day;
+                                color: d.today ? T.accent-text : T.text;
+                                font-size: 14px;
+                                font-weight: 700;
+                            }
+                            if d.busy: Rectangle {
+                                y: 38px;
+                                width: 4px;
+                                height: 4px;
+                                border-radius: 2px;
+                                background: d.today ? T.accent-text : T.accent;
+                            }
+                        }
+                        Rectangle {
+                            x: 10px;
+                            y: 209px;
+                            width: parent.width - 20px;
+                            height: 31px;
+                            border-radius: 10px;
+                            background: ev-touch.has-hover ? T.halo : #FFFFFF08;
+                            HorizontalLayout {
+                                padding-left: 10px;
+                                padding-right: 10px;
+                                spacing: 8px;
+                                Image {
+                                    source: Icons.calendar;
+                                    colorize: root.has-event ? T.accent : T.muted;
+                                    width: 14px;
+                                    height: 14px;
+                                    y: (parent.height - self.height) / 2;
+                                }
+                                Text {
+                                    horizontal-stretch: 1;
+                                    text: root.has-event ? root.next-event.title : "Agenda livre";
+                                    color: root.has-event ? T.text : T.text2;
+                                    font-size: 12px;
+                                    font-weight: 600;
+                                    overflow: elide;
+                                    vertical-alignment: center;
+                                }
+                                if root.has-event: Text {
+                                    text: root.next-event.when;
+                                    color: root.next-event.today ? T.accent : T.text2;
+                                    font-size: 11px;
+                                    vertical-alignment: center;
+                                }
+                            }
+                            ev-touch := TouchArea {
+                                mouse-cursor: pointer;
+                                clicked => {
+                                    root.open-at("agenda");
                                 }
                             }
                         }
                     }
 
-                    HorizontalLayout {
-                        spacing: 12px;
-                        vertical-stretch: 1;
-                        if root.media.has: Card {
-                            horizontal-stretch: 1;
-                            VerticalLayout {
-                                padding: 16px;
-                                spacing: 10px;
-                                HorizontalLayout {
-                                    spacing: 12px;
-                                    Rectangle {
-                                        width: 64px;
-                                        height: 64px;
-                                        border-radius: 12px;
-                                        background: T.surface3;
-                                        clip: true;
-                                        if root.media.has-art: Image {
-                                            source: root.media.art;
-                                            width: 100%;
-                                            height: 100%;
-                                            image-fit: cover;
-                                        }
-                                        if !root.media.has-art: Image {
-                                            source: Icons.music;
-                                            colorize: T.text2;
-                                            width: 26px;
-                                            height: 26px;
-                                        }
-                                    }
-                                    VerticalLayout {
-                                        alignment: center;
-                                        spacing: 2px;
-                                        Text {
-                                            text: root.media.title;
-                                            color: T.text;
-                                            font-size: 15px;
-                                            font-weight: 600;
-                                            overflow: elide;
-                                        }
-                                        Text {
-                                            text: root.media.artist;
-                                            color: T.text2;
-                                            font-size: 12.5px;
-                                            overflow: elide;
-                                        }
-                                        if root.media.lyric != "": Text {
-                                            text: root.media.lyric;
-                                            color: T.accent;
-                                            font-size: 12.5px;
-                                            font-weight: 600;
-                                            overflow: elide;
-                                        }
-                                    }
-                                }
-                                Bar {
-                                    value: root.media.progress;
-                                    enabled: root.media.can-seek;
-                                    changed(v) => {
-                                        root.seek(v);
-                                    }
-                                }
-                                HorizontalLayout {
-                                    Text {
-                                        text: root.media.elapsed;
-                                        color: T.muted;
-                                        font-size: 11px;
-                                    }
-                                    Rectangle { }
-                                    Text {
-                                        text: root.media.total;
-                                        color: T.muted;
-                                        font-size: 11px;
-                                    }
-                                }
-                                HorizontalLayout {
-                                    alignment: center;
-                                    spacing: 10px;
-                                    IconButton {
-                                        icon: Icons.skip-back;
-                                        enabled: root.media.can-prev;
-                                        clicked => {
-                                            root.media-command("previous");
-                                        }
-                                    }
-                                    IconButton {
-                                        icon: root.media.playing ? Icons.pause : Icons.play;
-                                        size: 40px;
-                                        on: true;
-                                        clicked => {
-                                            root.media-command("play_pause");
-                                        }
-                                    }
-                                    IconButton {
-                                        icon: Icons.skip-forward;
-                                        enabled: root.media.can-next;
-                                        clicked => {
-                                            root.media-command("next");
-                                        }
-                                    }
-                                }
-                                Rectangle { }
-                            }
+                    // Clima: o céu do cartão acompanha o tempo
+                    Card {
+                        x: 312px;
+                        y: 0;
+                        width: 218px;
+                        height: 250px;
+                        clip: true;
+                        property <color> tint: Sky.tint(root.weather.icon);
+                        if root.weather.has: Rectangle {
+                            x: 40px;
+                            y: -170px;
+                            width: 340px;
+                            height: 340px;
+                            background: @radial-gradient(circle, parent.tint.with-alpha(0.26) 0%, parent.tint.with-alpha(0.09) 36%, parent.tint.with-alpha(0) 64%);
                         }
-
-                        if !root.media.has: Card {
-                            horizontal-stretch: 1;
-                            VerticalLayout {
-                                padding: 16px;
-                                spacing: 10px;
-                                CardTitle {
-                                    icon: Icons.calendar;
-                                    text: "Próximo compromisso";
+                        if !root.weather.has: Empty {
+                            x: 16px;
+                            y: 16px;
+                            width: parent.width - 32px;
+                            text: "Lendo a previsão do tempo…";
+                        }
+                        if root.weather.has: Rectangle {
+                            Text {
+                                x: 16px;
+                                y: 14px;
+                                width: parent.width - 32px;
+                                text: root.weather.city;
+                                color: T.text2;
+                                font-size: 12.5px;
+                                font-weight: 600;
+                                overflow: elide;
+                            }
+                            Text {
+                                x: 15px;
+                                y: 31px;
+                                text: root.weather.temp;
+                                color: T.text;
+                                font-family: "Segoe UI Variable Display";
+                                font-size: 46px;
+                                font-weight: 700;
+                            }
+                            Image {
+                                x: parent.width - 72px;
+                                y: 34px;
+                                width: 54px;
+                                height: 54px;
+                                source: Icons.get(root.weather.icon);
+                                colorize: Sky.tint(root.weather.icon);
+                            }
+                            Text {
+                                x: 16px;
+                                y: 95px;
+                                width: parent.width - 32px;
+                                text: root.weather.description;
+                                color: T.text;
+                                font-size: 13px;
+                                font-weight: 600;
+                                overflow: elide;
+                            }
+                            Text {
+                                x: 16px;
+                                y: 115px;
+                                width: parent.width - 32px;
+                                height: 34px;
+                                text: root.weather.rain != "" ? root.weather.rain : root.weather.details;
+                                color: root.weather.rain != "" ? T.warn : T.muted;
+                                font-size: 11.5px;
+                                wrap: word-wrap;
+                                overflow: elide;
+                            }
+                            for d[i] in root.weather-days: Rectangle {
+                                visible: i >= 1 && i <= 3;
+                                x: 10px + (i - 1) * 67px;
+                                y: 158px;
+                                width: 64px;
+                                height: 82px;
+                                border-radius: 12px;
+                                background: #FFFFFF08;
+                                Text {
+                                    y: 7px;
+                                    width: parent.width - 8px;
+                                    text: d.name;
+                                    color: T.text2;
+                                    font-size: 10.5px;
+                                    font-weight: 600;
+                                    horizontal-alignment: center;
+                                    overflow: elide;
                                 }
-                                if root.has-event: VerticalLayout {
-                                    spacing: 3px;
+                                Image {
+                                    y: 25px;
+                                    width: 22px;
+                                    height: 22px;
+                                    source: Icons.get(d.icon);
+                                    colorize: Sky.tint(d.icon);
+                                }
+                                HorizontalLayout {
+                                    y: 55px;
+                                    width: self.preferred-width;
+                                    height: 18px;
+                                    spacing: 4px;
                                     Text {
-                                        text: root.next-event.title;
+                                        text: d.max;
                                         color: T.text;
-                                        font-size: 16px;
-                                        font-weight: 600;
-                                        wrap: word-wrap;
+                                        font-size: 11.5px;
+                                        font-weight: 700;
                                     }
                                     Text {
-                                        text: root.next-event.when;
-                                        color: root.next-event.today ? T.accent : T.text2;
-                                        font-size: 13px;
+                                        text: d.min;
+                                        color: T.muted;
+                                        font-size: 11.5px;
                                     }
                                 }
-                                if !root.has-event: Empty {
-                                    text: "Nada na agenda nos próximos dias.";
-                                }
-                                Rectangle { }
                             }
                         }
-
-                        Card {
-                            horizontal-stretch: 1;
-                            VerticalLayout {
-                                padding: 16px;
-                                spacing: 8px;
-                                CardTitle {
-                                    icon: Icons.tasks;
-                                    text: root.pending == 0 ? "Tarefas" : root.pending == 1 ? "1 tarefa pendente" : root.pending + " tarefas pendentes";
-                                }
-                                for t[i] in root.tasks: TaskRow {
-                                    visible: i < 6;
-                                    height: i < 6 ? 32px : 0px;
-                                    task: t;
-                                    toggled => {
-                                        root.toggle-task(t.id);
-                                    }
-                                }
-                                if root.tasks.length == 0: Empty {
-                                    text: "Tudo em dia.";
-                                }
-                                Rectangle { }
+                        TouchArea {
+                            mouse-cursor: pointer;
+                            clicked => {
+                                root.open-at("weather");
                             }
                         }
+                    }
 
-                        Card {
-                            horizontal-stretch: 1;
-                            VerticalLayout {
-                                padding: 16px;
-                                spacing: 12px;
-                                CardTitle {
-                                    icon: Icons.gauge;
-                                    text: "Limites das IAs";
+                    // Limites das IAs: um anel por IA
+                    ai := Card {
+                        x: 542px;
+                        y: 0;
+                        width: 282px;
+                        height: 250px;
+                        property <int> n: root.home-limits.length;
+                        property <int> cols: self.n == 4 ? 2 : clamp(self.n, 1, 3);
+                        property <int> rows: self.n > 3 ? 2 : 1;
+                        property <length> cell-w: (self.width - 20px) / self.cols;
+                        property <length> cell-h: 202px / self.rows;
+                        property <length> ring: self.rows == 2 ? 50px : self.n == 1 ? 96px : self.n == 2 ? 84px : 68px;
+                        CardTitle {
+                            x: 16px;
+                            y: 13px;
+                            height: 18px;
+                            icon: Icons.gauge;
+                            text: "Limites das IAs";
+                        }
+                        ai-touch := TouchArea {
+                            mouse-cursor: pointer;
+                            clicked => {
+                                root.open-at("limits");
+                            }
+                        }
+                        for l[i] in root.home-limits: Rectangle {
+                            x: 10px + mod(i, ai.cols) * ai.cell-w;
+                            y: 38px + floor(i / ai.cols) * ai.cell-h;
+                            width: ai.cell-w;
+                            height: ai.cell-h;
+                            property <length> top: (self.height - ai.ring - 36px) / 2;
+                            Ring {
+                                y: parent.top;
+                                width: ai.ring;
+                                stroke: ai.rows == 2 ? 5px : 7px;
+                                used: l.used;
+                                tint: l.color;
+                                known: l.known;
+                            }
+                            Text {
+                                y: parent.top;
+                                height: ai.ring;
+                                text: l.known ? round(l.used) + "%" : "–";
+                                color: l.used >= 90 ? T.danger : T.text;
+                                font-size: ai.rows == 2 ? 12.5px : 17px;
+                                font-weight: 700;
+                                vertical-alignment: center;
+                            }
+                            Text {
+                                y: parent.top + ai.ring + 5px;
+                                width: parent.width - 8px;
+                                text: l.name;
+                                color: T.text;
+                                font-size: 12px;
+                                font-weight: 600;
+                                horizontal-alignment: center;
+                                overflow: elide;
+                            }
+                            Text {
+                                y: parent.top + ai.ring + 21px;
+                                width: parent.width - 8px;
+                                text: l.label;
+                                color: T.muted;
+                                font-size: 10.5px;
+                                horizontal-alignment: center;
+                                overflow: elide;
+                            }
+                        }
+                        if ai.n == 0: Text {
+                            x: 16px;
+                            y: 42px;
+                            width: parent.width - 32px;
+                            height: 194px;
+                            text: root.limits-status;
+                            color: T.muted;
+                            font-size: 12px;
+                            wrap: word-wrap;
+                            overflow: elide;
+                        }
+                    }
+
+                    // Tocando agora: a capa vira o ambiente do cartão
+                    if root.media.has: Card {
+                        x: 0;
+                        y: 262px;
+                        width: 470px;
+                        height: 224px;
+                        clip: true;
+                        if root.media.has-art: Image {
+                            source: root.media.art;
+                            width: 100%;
+                            height: 100%;
+                            image-fit: cover;
+                            opacity: 0.2;
+                        }
+                        Rectangle {
+                            background: @linear-gradient(90deg, #11141B40 0%, #11141BD0 70%);
+                        }
+                        Rectangle {
+                            x: 18px;
+                            y: 37px;
+                            width: 150px;
+                            height: 150px;
+                            border-radius: 18px;
+                            clip: true;
+                            background: @linear-gradient(135deg, #1E5F55 0%, #1F4B6B 100%);
+                            if root.media.has-art: Image {
+                                source: root.media.art;
+                                width: 100%;
+                                height: 100%;
+                                image-fit: cover;
+                            }
+                            if !root.media.has-art: Image {
+                                source: Icons.music;
+                                colorize: T.text;
+                                width: 48px;
+                                height: 48px;
+                            }
+                        }
+                        VerticalLayout {
+                            x: 188px;
+                            y: 30px;
+                            width: 262px;
+                            height: 74px;
+                            alignment: center;
+                            spacing: 3px;
+                            Text {
+                                text: root.media.title;
+                                color: T.text;
+                                font-size: 18px;
+                                font-weight: 700;
+                                overflow: elide;
+                            }
+                            Text {
+                                text: root.media.artist;
+                                color: T.text2;
+                                font-size: 13px;
+                                overflow: elide;
+                            }
+                            if root.media.lyric != "": Text {
+                                text: root.media.lyric;
+                                color: T.accent;
+                                font-size: 12.5px;
+                                font-weight: 600;
+                                overflow: elide;
+                            }
+                        }
+                        Bar {
+                            x: 188px;
+                            y: 108px;
+                            width: 262px;
+                            height: 18px;
+                            value: root.media.progress;
+                            enabled: root.media.can-seek;
+                            changed(v) => {
+                                root.seek(v);
+                            }
+                        }
+                        Text {
+                            x: 188px;
+                            y: 128px;
+                            text: root.media.elapsed;
+                            color: T.muted;
+                            font-size: 11px;
+                        }
+                        Text {
+                            x: 188px;
+                            y: 128px;
+                            width: 262px;
+                            text: root.media.total;
+                            color: T.muted;
+                            font-size: 11px;
+                            horizontal-alignment: right;
+                        }
+                        IconButton {
+                            x: 253px;
+                            y: 151px;
+                            size: 36px;
+                            icon: Icons.skip-back;
+                            enabled: root.media.can-prev;
+                            clicked => {
+                                root.media-command("previous");
+                            }
+                        }
+                        Rectangle {
+                            x: 297px;
+                            y: 147px;
+                            width: 44px;
+                            height: 44px;
+                            border-radius: 22px;
+                            background: play-touch.pressed ? T.text2 : T.text;
+                            Image {
+                                source: root.media.playing ? Icons.pause : Icons.play;
+                                colorize: T.ink;
+                                width: 19px;
+                                height: 19px;
+                            }
+                            play-touch := TouchArea {
+                                mouse-cursor: pointer;
+                                clicked => {
+                                    root.media-command("play_pause");
                                 }
-                                for l in root.limits: HorizontalLayout {
-                                    visible: l.first;
-                                    height: l.first ? 34px : 0px;
-                                    spacing: 10px;
-                                    Ring {
-                                        width: 26px;
-                                        stroke: 3.2px;
-                                        y: (parent.height - self.height) / 2;
-                                        used: l.used;
-                                        tint: l.color;
-                                        known: l.known;
-                                    }
-                                    VerticalLayout {
-                                        alignment: center;
-                                        Text {
-                                            text: l.name;
-                                            color: T.text;
-                                            font-size: 13px;
-                                            font-weight: 600;
-                                        }
-                                        Text {
-                                            text: l.label + (l.known ? " · " + round(l.used) + "%" : "");
-                                            color: T.text2;
-                                            font-size: 12px;
-                                            overflow: elide;
-                                        }
-                                    }
+                            }
+                        }
+                        IconButton {
+                            x: 349px;
+                            y: 151px;
+                            size: 36px;
+                            icon: Icons.skip-forward;
+                            enabled: root.media.can-next;
+                            clicked => {
+                                root.media-command("next");
+                            }
+                        }
+                    }
+
+                    // Nada tocando: acesso rápido
+                    if !root.media.has: Card {
+                        x: 0;
+                        y: 262px;
+                        width: 470px;
+                        height: 224px;
+                        CardTitle {
+                            x: 16px;
+                            y: 13px;
+                            height: 18px;
+                            icon: Icons.apps;
+                            text: "Acesso rápido";
+                        }
+                        for q[i] in [
+                            { k: "explorer", t: "Explorador", i: "folder-open", c: #F6C35B },
+                            { k: "folder:downloads", t: "Downloads", i: "download", c: #5EE6C1 },
+                            { k: "folder:documents", t: "Documentos", i: "document", c: #8DBBF7 },
+                            { k: "folder:pictures", t: "Imagens", i: "image", c: #F592BC },
+                            { k: "search", t: "Pesquisar", i: "search", c: #42B8F6 },
+                            { k: "color", t: "Conta-gotas", i: "pipette", c: #B79EFF },
+                            { k: "ocr", t: "Ler texto", i: "scan", c: #5ED6E8 },
+                            { k: "settings", t: "Ajustes", i: "settings", c: #A8AFBF },
+                        ]: QuickLink {
+                            x: 14px + mod(i, 4) * 112px;
+                            y: 42px + floor(i / 4) * 86px;
+                            text: q.t;
+                            icon: q.i;
+                            tint: q.c;
+                            clicked => {
+                                root.quick(q.k);
+                            }
+                        }
+                    }
+
+                    // Tarefas, com campo para criar na hora
+                    Card {
+                        x: 482px;
+                        y: 262px;
+                        width: 342px;
+                        height: 224px;
+                        CardTitle {
+                            x: 16px;
+                            y: 13px;
+                            height: 18px;
+                            icon: Icons.tasks;
+                            text: root.pending == 0 ? "Tarefas" : root.pending == 1 ? "1 tarefa pendente" : root.pending + " tarefas pendentes";
+                        }
+                        if root.tasks.length > 4: LinkButton {
+                            x: parent.width - self.width - 10px;
+                            y: 9px;
+                            text: "Ver todas ›";
+                            clicked => {
+                                root.open-at("tasks");
+                            }
+                        }
+                        for t[i] in root.tasks: TaskRow {
+                            visible: i < 4;
+                            x: 10px;
+                            y: 39px + min(i, 3) * 33px;
+                            width: parent.width - 20px;
+                            task: t;
+                            toggled => {
+                                root.toggle-task(t.id);
+                            }
+                        }
+                        if root.tasks.length == 0: Rectangle {
+                            y: 44px;
+                            height: 118px;
+                            Rectangle {
+                                y: 18px;
+                                width: 44px;
+                                height: 44px;
+                                border-radius: 22px;
+                                background: T.accent-soft;
+                                Image {
+                                    source: Icons.check;
+                                    colorize: T.accent;
+                                    width: 20px;
+                                    height: 20px;
                                 }
-                                if root.limits.length == 0: Empty {
-                                    text: root.limits-status;
+                            }
+                            Text {
+                                y: 72px;
+                                text: "Tudo em dia";
+                                color: T.text2;
+                                font-size: 13px;
+                                font-weight: 600;
+                            }
+                        }
+                        Field {
+                            x: 12px;
+                            y: parent.height - self.height - 12px;
+                            width: parent.width - 24px;
+                            placeholder: "Nova tarefa…";
+                            focused => {
+                                root.want-keyboard();
+                            }
+                            accepted => {
+                                if self.text != "" {
+                                    root.new-task(self.text);
+                                    self.text = "";
                                 }
-                                Rectangle { }
                             }
                         }
                     }
