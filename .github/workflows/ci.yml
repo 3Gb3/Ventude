@@ -14,7 +14,8 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  rust:
+  # "testes" é o check obrigatório da main (proteção do branch): não renomear.
+  testes:
     runs-on: windows-latest
     timeout-minutes: 40
     defaults:
