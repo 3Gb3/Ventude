@@ -1,0 +1,30 @@
+// Eco mínimo nos monitores secundários: só o relógio, numa pílula no topo, sem pegar clique.
+import { T } from "island.slint";
+
+export component EchoWindow inherits Window {
+    in property <string> time;
+    in-out property <float> shown: 0;
+    animate shown { duration: 260ms; easing: ease-out; }
+    no-frame: true;
+    background: transparent;
+    width: 120px;
+    height: 38px;
+
+    Rectangle {
+        y: 8px - (1 - root.shown) * 6px;
+        width: max(68px, label.preferred-width + 24px);
+        height: 30px;
+        x: (parent.width - self.width) / 2;
+        border-radius: 15px;
+        background: #000000;
+        opacity: root.shown;
+        label := Text {
+            text: root.time;
+            color: T.text;
+            font-size: 12px;
+            font-weight: 600;
+            vertical-alignment: center;
+            horizontal-alignment: center;
+        }
+    }
+}

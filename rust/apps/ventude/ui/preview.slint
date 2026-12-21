@@ -1,0 +1,151 @@
+// Prévias ao vivo das janelas de um app da Doca. A janela é opaca de propósito: o DWM só desenha
+// miniaturas ao vivo dentro de janelas comuns. As miniaturas ficam nos retângulos "thumb" de cada
+// cartão (8, 32, 232 × 138), desenhadas pelo próprio Windows por cima deste fundo.
+
+import { T, Icons } from "island.slint";
+
+export struct PreviewCard {
+    title: string,
+    icon: image,
+    has-icon: bool,
+    active: bool,
+}
+
+export global PreviewMetrics {
+    out property <length> card-w: 248px;
+    out property <length> card-h: 180px;
+    out property <length> pad: 8px;
+    out property <length> thumb-x: 8px;
+    out property <length> thumb-y: 32px;
+    out property <length> thumb-w: 232px;
+    out property <length> thumb-h: 138px;
+}
+
+export component DockPreview inherits Window {
+    no-frame: true;
+    title: "Ventude · prévias";
+    background: #11141B;
+    default-font-family: "Segoe UI Variable Text";
+    in property <[PreviewCard]> cards;
+    callback open(int);
+    callback close-window(int);
+    callback hovering(bool);
+
+    TouchArea {
+        changed has-hover => {
+            root.hovering(self.has-hover);
+        }
+    }
+
+    for card[i] in root.cards: Rectangle {
+        x: PreviewMetrics.pad + i * (PreviewMetrics.card-w + PreviewMetrics.pad);
+        y: PreviewMetrics.pad;
+        width: PreviewMetrics.card-w;
+        height: PreviewMetrics.card-h;
+        border-radius: 10px;
+        background: card-touch.has-hover ? #FFFFFF14 : card.active ? #FFFFFF0A : transparent;
+        border-width: card.active ? 1px : 0px;
+        border-color: #5EE6C155;
+
+        card-touch := TouchArea {
+            mouse-cursor: pointer;
+            clicked => {
+                root.open(i);
+            }
+            pointer-event(e) => {
+                if e.kind == PointerEventKind.down && e.button == PointerEventButton.middle {
+                    root.close-window(i);
+                }
+            }
+        }
+
+        HorizontalLayout {
+            x: 10px;
+            y: 6px;
+            width: parent.width - 20px;
+            height: 22px;
+            spacing: 7px;
+            if card.has-icon: VerticalLayout {
+                alignment: center;
+                Image {
+                    source: card.icon;
+                    width: 16px;
+                    height: 16px;
+                }
+            }
+            Text {
+                horizontal-stretch: 1;
+                text: card.title;
+                color: T.text;
+                font-size: 12px;
+                font-weight: 600;
+                overflow: elide;
+                vertical-alignment: center;
+            }
+            close-touch := TouchArea {
+                width: 22px;
+                mouse-cursor: pointer;
+                clicked => {
+                    root.close-window(i);
+                }
+                Rectangle {
+                    border-radius: 6px;
+                    background: close-touch.has-hover ? #E5484D : transparent;
+                    opacity: card-touch.has-hover || close-touch.has-hover ? 1 : 0;
+                    Image {
+                        source: Icons.close;
+                        colorize: T.text;
+                        width: 12px;
+                        height: 12px;
+                    }
+                }
+            }
+        }
+        // Lugar da miniatura (aparece se o Windows não der a miniatura ao vivo)
+        Rectangle {
+            x: PreviewMetrics.thumb-x;
+            y: PreviewMetrics.thumb-y;
+            width: PreviewMetrics.thumb-w;
+            height: PreviewMetrics.thumb-h;
+            border-radius: 6px;
+            background: #0E1013;
+            if card.has-icon: Image {
+                source: card.icon;
+                width: 36px;
+                height: 36px;
+                opacity: 0.5;
+            }
+        }
+    }
+}
+
+// Ícone que voa do Lançador até a Doca ao fixar um app.
+export component FlyIcon inherits Window {
+    no-frame: true;
+    background: transparent;
+    title: "Ventude · voo";
+    in property <image> symbol;
+    in property <float> progress;
+    width: 48px;
+    height: 48px;
+    Image {
+        source: root.symbol;
+        width: 40px - 12px * root.progress;
+        height: self.width;
+        opacity: 1 - 0.25 * root.progress;
+    }
+}
+
+// Buraco negro (Win 3 vezes): cada quadro vem pronto do Rust.
+export component HoleWindow inherits Window {
+    no-frame: true;
+    background: transparent;
+    title: "Ventude · buraco negro";
+    in property <image> frame;
+    Image {
+        width: root.width;
+        height: root.height;
+        source: root.frame;
+        image-fit: fill;
+    }
+}

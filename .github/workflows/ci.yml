@@ -1,5 +1,5 @@
-# Lint e testes num Windows real em cada pull request (e sob demanda), sem publicar nada.
-# O Release (release.yml) continua rodando só na main.
+# Testes e clippy do Ventude (Rust) num Windows real em cada pull request (e sob demanda), sem
+# publicar nada. O Release (release.yml) roda só na main.
 name: CI
 
 on:
@@ -14,20 +14,34 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  # "testes" é o check obrigatório da main (proteção do branch): não renomear.
   testes:
     runs-on: windows-latest
-    timeout-minutes: 20
+    timeout-minutes: 40
+    defaults:
+      run:
+        working-directory: rust
     steps:
       - uses: actions/checkout@v4
 
-      - uses: astral-sh/setup-uv@v6
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          components: clippy, rustfmt
 
-      - name: Dependências
-        run: uv sync --frozen --python 3.12
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: rust
 
-      - name: Lint e testes
+      # O wreq (limites das IAs) compila a BoringSSL: CMake e LLVM já vêm na imagem do Windows; o
+      # assembly fica desligado (rust/build/boringssl-noasm.cmake), então não precisa de NASM.
+      - name: Testes e clippy
         env:
-          QT_QPA_PLATFORM: offscreen
+          LIBCLANG_PATH: C:\Program Files\LLVM\bin
         run: |
-          uv run ruff check
-          uv run pytest -q
+          cargo test --workspace
+          cargo clippy --workspace --all-targets -- -D warnings
+
+      - name: Compila em release
+        env:
+          LIBCLANG_PATH: C:\Program Files\LLVM\bin
+        run: cargo build --release --locked -p ventude -p ventude-explorer

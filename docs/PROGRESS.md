@@ -1,5 +1,30 @@
 # Progresso
 
+## Roadmap
+
+- [x] **Migração completa para Rust** (feita na 4.0.0; registro em `docs/RUST.md`).
+- [ ] **Gerenciador de tarefas próprio**: no lugar do Gerenciador de Tarefas do Windows. Ainda sem desenho de como vai funcionar.
+- [ ] **Capturas do README feitas na versão em Rust**: as de hoje são da 3.0 em Python (mesmo visual). Falta um modo de demonstração com dados fictícios para gerá-las sem nome nem apps reais.
+- [ ] Explorador: prévia de PDF e de vídeo, filtros `img:`/`doc:` pelo índice do Ventude, Projetos com o branch do git e Win + E opcional.
+
+## Versão 4.0.0: o Ventude inteiro em Rust
+
+- [x] **Python fora**: o app, os testes `pytest`, o PyInstaller (`ventude.spec`), o `pyproject.toml`/`uv.lock` e os scripts de apoio (ícones, capturas, versão) saíram. O repositório é o workspace Cargo em `rust/`, o README, os docs e o empacotamento.
+- [x] **Release só em Rust**: `release.yml` roda `cargo test` + `clippy -D warnings`, compila `Ventude.exe` e `ventude-explorer.exe`, testa se o app abre, gera o instalador e publica. A versão sai de `rust/Cargo.toml` por `scripts/stamp_version.ps1`. O `ci.yml` faz o mesmo nos pull requests, sem publicar.
+- [x] **Sem Visual C++ Redistributable**: o runtime do C/C++ é ligado estático (`rust/.cargo/config.toml`), então os dois `.exe` só dependem de DLLs do próprio Windows.
+- [x] **Atualização a partir do Python**: a 2.1 e a 3.0 instaladas acham a 4.0 em `releases/latest` e se atualizam sozinhas; o instalador apaga a pasta `_internal` do PyInstaller. Ajustes e dados são os mesmos (`%APPDATA%\Ventude\ventude.db`, `LAYOUT_VERSION` 9).
+- [x] **3.0 portada para o Rust**: paleta "Brisa" (gradiente menta → céu, vidro, aurora no alto da ilha aberta, mola ao abrir), abas em grupos com indicador deslizante e Ctrl + 1..9, Controles em 8 teclas (com Conta-gotas e Texto da tela) e com porta no cabeçalho da ilha, na ponta da Doca e no rodapé do Lançador, Ajustes na ordem nova.
+- [x] **Recursos que só o Python tinha**: letra sincronizada (lrclib.net) no cartão de música, pontos de microfone e câmera em uso na pílula (com clique no ponto do microfone para mutar), Central de Energia no cabeçalho do painel, roda do mouse na pílula para o volume (Shift + roda troca de faixa), clique do meio toca/pausa, cliques na data, no clima e nos anéis abrem a aba certa, Ctrl + K e Ctrl + , no painel, e o Eco (relógio nos monitores secundários).
+- [x] **Correções no port**: o "fechar" do painel saía do Ventude inteiro (agora recolhe, com a seta para cima); o "Bloquear" da ilha chamava o bloqueio do Windows direto, inclusive em modo de teste (agora passa pela mesma confirmação das outras ações de energia).
+- [x] Clippy do Rust 1.100 sem avisos (tipos complexos com nome, `transmute` anotado, `chunks_exact` → `as_chunks`, `div_ceil`). 137 testes.
+
+### A validar no seu PC
+
+- Atualizar uma instalação 3.0 para a 4.0 pelo aviso do próprio app e conferir que ajustes, atalhos e segredos continuam.
+- Nome da rede Wi-Fi nos Controles (no Windows 11 24H2 só aparece com a Localização ligada).
+- Logos nas notificações do Windows, prévias ao vivo da Doca e o ícone voando para a Estante: não aparecem nas capturas de teste.
+- A barra de volume dentro da pílula ao girar a roda do mouse (a ação foi conferida; o desenho não foi capturado).
+
 ## Versão 3.0.0: cara nova ("Brisa")
 
 - [x] **Identidade visual**: paleta grafite azulado com o gradiente do tornadinho (menta → céu) em botões principais, interruptores, barras, sliders, checks e na aba ativa. Cards com leve gradiente e fio de luz no topo; a ilha aberta ganha um brilho "aurora" bem fraco no alto; bordas de vidro (mais claras em cima) em todas as superfícies Tinta.
@@ -33,12 +58,23 @@
 - [x] **Notificações do Windows** na mesma tela (ajuste, ligado por padrão): `UserNotificationListener` do WinRT, relido a cada 6 s (2 s com a tela aberta), porque o evento de "mudou" não funciona para apps sem pacote da Loja. Agrupadas pelo app, com o ícone real; clique abre o app, X/Limpar apagam também da central do Windows. Sem permissão, aparece "Liberar as notificações do Windows ›". Conferido nesta máquina: acesso permitido e leitura com texto e ícone.
 - [x] **Luz noturna direto**: a tecla dos Controles liga/desliga regravando o estado no CloudStore do registro (HKCU). Com formato desconhecido, nada é gravado e abre as Configurações.
 - [x] **Ícone do Ventude** em Em segundo plano: o desenhado na hora (o Windows guarda uma foto antiga do ícone da bandeja).
+- [x] **"O caminho não existe mais" na busca**: apps da Loja/MSIX fixados ou recentes (Claude, Bloco de notas, Configurações, Explorador) eram abertos como se o AppID fosse um caminho. Agora abrem por `shell:AppsFolder`, e um fixado cujo atalho sumiu (app atualizado, mudou de pasta ou virou pacote da Loja) é achado pelo nome entre os apps instalados, aberto e consertado no banco.
+
+- [x] **Explorador de arquivos do Ventude (Rust)**: app próprio em `rust/apps/ventude-explorer` (Slint, renderização por software): abas, Início, lista/grade com miniaturas, prévia, menu de contexto do Windows com ações do Ventude, renomear, busca, arrastar e soltar com outros programas. Abre em ~0,3 s com 40–65 MB. "Mostrar na pasta" e abrir pastas passam por ele (Ajustes > Ventude Shell > Explorador do Ventude); sem o .exe compilado, continua o Explorer do Windows.
+- [x] **Pasta privativa no explorador**: item na lateral com senha (definida na primeira vez), conteúdo cifrado em `%APPDATA%\Ventude\privado` (Argon2id + AES-256-GCM; nomes também cifrados). Guarda arrastando, por Adicionar, Ctrl+V ou "Guardar na pasta privativa" no menu, e oferece apagar os originais. Dentro: abrir (cópia temporária apagada ao bloquear), restaurar, salvar cópia, renomear, nova pasta, excluir, prévia de texto, trocar a senha. Tranca no botão, após 5 min sem uso e ao fechar. Senha esquecida não tem recuperação.
+- [x] **Menus e confirmações próprios no explorador**: o botão direito abre o menu do Ventude (barra de ícones no topo, linhas com ícone e atalho, submenus Exibir/Ordenar, perigosos em vermelho) em arquivos, fundo da pasta, lateral, discos e Lixeira; "Mais opções do Windows" (ou Shift + botão direito) abre o menu clássico. Confirmações próprias para Lixeira (com "Não perguntar de novo"), excluir de vez, esvaziar a Lixeira, conflito ao colar (Pular, Manter os dois, Substituir), tentar como administrador e avisos de falha. Copiar/mover/excluir sem as janelas do Windows, com progresso e Cancelar no próprio explorador.
+- [x] **Ícone do explorador**: pasta com o tornado do Ventude no .exe e na barra de tarefas (`scripts/make_explorer_icon.py` gera o `.ico`).
+- [x] **Núcleo em Rust**: configurações tipadas (todos os campos e regras do `Settings`) e catálogo de apps (categorias, sementes do Iniciar, itens do sistema) portados, com testes.
+- [x] **Ilha em Rust (prévia)**: `rust/apps/ventude` sobre uma plataforma própria do Slint com janelas em camadas (transparência real, clique atravessando, sem roubar o foco). Pílula com data e hora; painel com Início, IAs (Claude), Agenda e Tarefas lendo o mesmo banco. 37 MB de memória (5 MB privada). Não abre junto com o Ventude em Python. Detalhes e o que falta em `docs/RUST.md`.
+- [x] **Migração para Rust começou** (`rust/`, plano em `docs/RUST.md`): núcleo (banco, segredos, calculadora, busca), camada do Windows e limites das IAs. O do Claude já funciona em Rust **sem WebView2**: o `wreq` imita o Chrome como o `curl_cffi`. 39 testes em `cargo test`.
 
 ### A validar no seu PC
 
 - Luz noturna ligando e desligando pela tecla dos Controles (não foi acionada de verdade aqui, só a leitura do estado).
 - Bloqueio por inatividade e o bloqueio do Windows logo depois do primeiro toque (vídeo no navegador não deve bloquear).
 - Windows 3× com e sem "Tecla Windows abre o Lançador" (sem ele, os dois primeiros toques abrem e fecham o Iniciar do Windows).
+- Explorador do Ventude no dia a dia: pastas de rede, discos externos, arquivos grandes e o menu de contexto com seus programas (7-Zip, VS Code...).
+- Pasta privativa: arrastar do Explorer do Windows para dentro, abrir um arquivo de lá com o app padrão e o bloqueio sozinho depois de 5 minutos (criar, senha errada, guardar, apagar originais, renomear, excluir, restaurar e trocar a senha foram conferidos na tela).
 
 ## Ajustes da 3.0 (Calma): tela cheia, Doca e busca no PC inteiro
 

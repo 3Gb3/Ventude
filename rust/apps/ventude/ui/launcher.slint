@@ -1,0 +1,1024 @@
+// Lançador do Ventude (Menu Iniciar): busca universal, fixados, recentes, todos os apps e energia.
+// Mesmo visual da ilha. Teclado: setas escolhem, Enter abre, Ctrl + Enter / Shift + Enter fazem a
+// ação extra (Terminal, editor, mostrar na pasta) e Esc fecha.
+
+import { T, Icons } from "island.slint";
+
+export struct LaunchItem {
+    key: string,
+    title: string,
+    subtitle: string,
+    section: string,
+    header: bool,
+    icon: string,
+    image: image,
+    has-image: bool,
+    ctrl: string,
+    shift: string,
+    danger: bool,
+}
+
+export struct Tile { key: string, title: string, icon: string, image: image, has-image: bool }
+
+export struct RecentItem { key: string, title: string, detail: string, icon: string, image: image, has-image: bool }
+
+export struct PowerButton { key: string, title: string, icon: string, danger: bool, armed: bool }
+
+/// Linha da tela de Notificações: cabeçalho de grupo (header) ou um aviso.
+export struct NoticeItem {
+    key: string,
+    header: bool,
+    title: string,
+    text: string,
+    when: string,
+    icon: string,
+    image: image,
+    has-image: bool,
+    unread: bool,
+}
+
+component AppIcon inherits Rectangle {
+    in property <string> icon;
+    in property <image> image;
+    in property <bool> has-image;
+    in property <length> size: 22px;
+    width: self.size;
+    height: self.size;
+    if root.has-image: Image {
+        source: root.image;
+        width: parent.width;
+        height: parent.height;
+        image-fit: contain;
+    }
+    if !root.has-image: Rectangle {
+        border-radius: 7px;
+        background: T.surface3;
+        Image {
+            source: Icons.get(root.icon);
+            colorize: T.text2;
+            width: parent.width * 0.62;
+            height: parent.height * 0.62;
+        }
+    }
+}
+
+component Chip inherits Rectangle {
+    in property <string> text;
+    in property <bool> active;
+    callback clicked();
+    height: 26px;
+    width: label.preferred-width + 20px;
+    border-radius: 13px;
+    background: root.active ? T.accent-soft : touch.has-hover ? T.surface3 : T.surface2;
+    border-width: 1px;
+    border-color: root.active ? T.accent : T.hairline;
+    label := Text {
+        text: root.text;
+        color: root.active ? T.accent : T.text2;
+        font-size: 11.5px;
+        vertical-alignment: center;
+        horizontal-alignment: center;
+    }
+    touch := TouchArea {
+        clicked => {
+            root.clicked();
+        }
+    }
+}
+
+component FooterButton inherits Rectangle {
+    in property <string> icon;
+    in property <string> label;
+    in property <bool> active;
+    in property <bool> badge;
+    callback clicked();
+    height: 34px;
+    width: root.label == "" ? 34px : row.preferred-width + 20px;
+    border-radius: 10px;
+    background: root.active ? T.surface3 : touch.has-hover ? T.surface2 : transparent;
+    row := HorizontalLayout {
+        padding-left: root.label == "" ? 9px : 10px;
+        padding-right: root.label == "" ? 9px : 10px;
+        spacing: 8px;
+        alignment: center;
+        Image {
+            source: Icons.get(root.icon);
+            colorize: root.active ? T.accent : T.text2;
+            width: 16px;
+            height: 16px;
+            y: (parent.height - self.height) / 2;
+        }
+        if root.label != "": Text {
+            text: root.label;
+            color: T.text;
+            font-size: 12.5px;
+            vertical-alignment: center;
+        }
+    }
+    if root.badge: Rectangle {
+        x: parent.width - 11px;
+        y: 6px;
+        width: 6px;
+        height: 6px;
+        border-radius: 3px;
+        background: T.warn;
+    }
+    touch := TouchArea {
+        clicked => {
+            root.clicked();
+        }
+    }
+}
+
+component ResultRow inherits Rectangle {
+    in property <LaunchItem> item;
+    in property <bool> selected;
+    callback clicked();
+    callback variant(string);
+    callback context(length, length);
+    height: root.item.header ? 28px : 46px;
+    border-radius: 11px;
+    background: root.item.header ? transparent : root.selected ? T.surface3 : touch.has-hover ? T.surface2 : transparent;
+    if root.item.header: Text {
+        x: 12px;
+        y: 10px;
+        text: root.item.section;
+        color: T.muted;
+        font-size: 11px;
+        font-weight: 600;
+    }
+    if !root.item.header: HorizontalLayout {
+        padding-left: 12px;
+        padding-right: 8px;
+        spacing: 12px;
+        AppIcon {
+            icon: root.item.icon;
+            image: root.item.image;
+            has-image: root.item.has-image;
+            size: 24px;
+            y: (parent.height - self.height) / 2;
+        }
+        VerticalLayout {
+            alignment: center;
+            spacing: 1px;
+            Text {
+                text: root.item.title;
+                color: root.item.danger ? T.danger : T.text;
+                font-size: 13px;
+                overflow: elide;
+            }
+            if root.item.subtitle != "": Text {
+                text: root.item.subtitle;
+                color: T.muted;
+                font-size: 11px;
+                overflow: elide;
+            }
+        }
+        if root.selected && root.item.ctrl != "": Rectangle {
+            width: 30px;
+            height: 30px;
+            y: (parent.height - self.height) / 2;
+            border-radius: 9px;
+            background: ctrl-touch.has-hover ? T.surface2 : transparent;
+            Image {
+                source: Icons.get(root.item.ctrl);
+                colorize: T.text2;
+                width: 15px;
+                height: 15px;
+            }
+            ctrl-touch := TouchArea {
+                clicked => {
+                    root.variant("ctrl");
+                }
+            }
+        }
+        if root.selected && root.item.shift != "": Rectangle {
+            width: 30px;
+            height: 30px;
+            y: (parent.height - self.height) / 2;
+            border-radius: 9px;
+            background: shift-touch.has-hover ? T.surface2 : transparent;
+            Image {
+                source: Icons.get(root.item.shift);
+                colorize: T.text2;
+                width: 15px;
+                height: 15px;
+            }
+            shift-touch := TouchArea {
+                clicked => {
+                    root.variant("shift");
+                }
+            }
+        }
+    }
+    touch := TouchArea {
+        enabled: !root.item.header;
+        z: -1;
+        pointer-event(e) => {
+            if e.kind == PointerEventKind.down && e.button == PointerEventButton.right {
+                root.context(self.mouse-x, self.mouse-y);
+            }
+        }
+        clicked => {
+            root.clicked();
+        }
+    }
+}
+
+component TileButton inherits Rectangle {
+    in property <Tile> tile;
+    callback clicked();
+    callback context(length, length);
+    width: 74px;
+    height: 80px;
+    border-radius: 12px;
+    background: touch.has-hover ? T.surface2 : transparent;
+    VerticalLayout {
+        padding-top: 10px;
+        padding-left: 4px;
+        padding-right: 4px;
+        spacing: 7px;
+        alignment: start;
+        HorizontalLayout {
+            alignment: center;
+            AppIcon {
+                icon: root.tile.icon;
+                image: root.tile.image;
+                has-image: root.tile.has-image;
+                size: 32px;
+            }
+        }
+        Text {
+            text: root.tile.title;
+            color: T.text;
+            font-size: 11px;
+            horizontal-alignment: center;
+            overflow: elide;
+        }
+    }
+    touch := TouchArea {
+        pointer-event(e) => {
+            if e.kind == PointerEventKind.down && e.button == PointerEventButton.right {
+                root.context(self.mouse-x, self.mouse-y);
+            }
+        }
+        clicked => {
+            root.clicked();
+        }
+    }
+}
+
+component RecentRow inherits Rectangle {
+    in property <RecentItem> item;
+    callback clicked();
+    callback context(length, length);
+    height: 42px;
+    border-radius: 10px;
+    background: touch.has-hover ? T.surface2 : transparent;
+    HorizontalLayout {
+        padding-left: 10px;
+        padding-right: 12px;
+        spacing: 11px;
+        AppIcon {
+            icon: root.item.icon;
+            image: root.item.image;
+            has-image: root.item.has-image;
+            size: 22px;
+            y: (parent.height - self.height) / 2;
+        }
+        Text {
+            text: root.item.title;
+            color: T.text;
+            font-size: 12.5px;
+            vertical-alignment: center;
+            overflow: elide;
+        }
+        Text {
+            text: root.item.detail;
+            color: T.muted;
+            font-size: 11px;
+            vertical-alignment: center;
+            horizontal-stretch: 0;
+        }
+    }
+    touch := TouchArea {
+        pointer-event(e) => {
+            if e.kind == PointerEventKind.down && e.button == PointerEventButton.right {
+                root.context(self.mouse-x, self.mouse-y);
+            }
+        }
+        clicked => {
+            root.clicked();
+        }
+    }
+}
+
+component NoticeRow inherits Rectangle {
+    in property <NoticeItem> item;
+    callback clicked();
+    callback dismiss();
+    height: root.item.header ? 30px : 58px;
+    border-radius: 12px;
+    background: root.item.header ? transparent : touch.has-hover ? T.surface2 : #FFFFFF07;
+    if root.item.header: HorizontalLayout {
+        padding-left: 4px;
+        padding-top: 8px;
+        Text {
+            text: root.item.title;
+            color: T.text2;
+            font-size: 11.5px;
+            font-weight: 600;
+            horizontal-stretch: 1;
+        }
+        Text {
+            text: "Limpar";
+            color: clear-touch.has-hover ? T.accent : T.muted;
+            font-size: 11px;
+            clear-touch := TouchArea {
+                mouse-cursor: pointer;
+                clicked => {
+                    root.dismiss();
+                }
+            }
+        }
+    }
+    if !root.item.header: HorizontalLayout {
+        padding-left: 12px;
+        padding-right: 10px;
+        spacing: 12px;
+        VerticalLayout {
+            alignment: center;
+            AppIcon {
+                icon: root.item.icon;
+                image: root.item.image;
+                has-image: root.item.has-image;
+                size: 26px;
+            }
+        }
+        VerticalLayout {
+            alignment: center;
+            spacing: 2px;
+            horizontal-stretch: 1;
+            Text {
+                text: root.item.title;
+                color: T.text;
+                font-size: 12.5px;
+                font-weight: root.item.unread ? 700 : 600;
+                overflow: elide;
+            }
+            if root.item.text != "": Text {
+                text: root.item.text;
+                color: T.text2;
+                font-size: 11.5px;
+                overflow: elide;
+            }
+        }
+        VerticalLayout {
+            alignment: center;
+            Text {
+                text: root.item.when;
+                color: T.muted;
+                font-size: 10.5px;
+            }
+        }
+        Rectangle {
+            width: 26px;
+            height: 26px;
+            y: (parent.height - self.height) / 2;
+            border-radius: 8px;
+            opacity: touch.has-hover ? 1 : 0;
+            background: x-touch.has-hover ? T.surface3 : transparent;
+            Image {
+                source: Icons.close;
+                colorize: T.text2;
+                width: 12px;
+                height: 12px;
+            }
+            x-touch := TouchArea {
+                mouse-cursor: pointer;
+                clicked => {
+                    root.dismiss();
+                }
+            }
+        }
+    }
+    touch := TouchArea {
+        z: -1;
+        mouse-cursor: root.item.header ? default : pointer;
+        clicked => {
+            if !root.item.header {
+                root.clicked();
+            }
+        }
+    }
+}
+
+component PowerTile inherits Rectangle {
+    in property <PowerButton> item;
+    callback clicked();
+    height: 92px;
+    border-radius: 14px;
+    background: root.item.armed ? #F57B8326 : touch.has-hover ? T.surface3 : T.surface2;
+    border-width: 1px;
+    border-color: root.item.armed ? T.danger : T.hairline;
+    VerticalLayout {
+        alignment: center;
+        spacing: 9px;
+        HorizontalLayout {
+            alignment: center;
+            Image {
+                source: Icons.get(root.item.icon);
+                colorize: root.item.danger ? T.danger : T.text;
+                width: 22px;
+                height: 22px;
+            }
+        }
+        Text {
+            text: root.item.armed ? "Clique de novo" : root.item.title;
+            color: root.item.armed ? T.danger : T.text;
+            font-size: 12px;
+            horizontal-alignment: center;
+        }
+    }
+    touch := TouchArea {
+        clicked => {
+            root.clicked();
+        }
+    }
+}
+
+export component Launcher inherits Window {
+    in property <string> page: "home";
+    in property <[LaunchItem]> results;
+    in-out property <int> selected;
+    in property <[Tile]> pins;
+    in property <[RecentItem]> recent;
+    in property <[LaunchItem]> apps;
+    in property <[string]> categories;
+    in property <string> category;
+    in property <[PowerButton]> power;
+    in property <string> person;
+    in property <string> status;
+    in property <bool> searching;
+    in property <bool> show-tips: true;
+    in property <[Tile]> tray-apps;
+    in property <[NoticeItem]> notices;
+    in property <string> notices-note;
+    in property <bool> quiet;
+    in property <int> unread;
+    callback notice(string, string);
+    callback toggle-quiet();
+    callback background-open(string);
+    // Ferramentas de tela: "color" (conta-gotas) ou "ocr".
+    callback tool(string);
+    callback edited(string);
+    callback activate(string, string);
+    callback context(string, string, length, length);
+    callback open-page(string);
+    callback pick-category(string);
+    callback power-action(string);
+    callback dismiss-tips();
+    callback open-settings();
+    callback dismiss();
+    background: transparent;
+    no-frame: true;
+    width: 704px;
+    height: 584px;
+
+    public function focus-input() {
+        field.focus();
+        field.select-all();
+    }
+
+    public function set-query(text: string) {
+        field.text = text;
+        field.set-selection-offsets(text.character-count, text.character-count);
+    }
+
+    function move(delta: int) {
+        if root.results.length == 0 {
+            return;
+        }
+        root.selected = Math.max(0, Math.min(root.results.length - 1, root.selected + delta));
+        if root.results[root.selected].header {
+            root.selected = Math.max(0, Math.min(root.results.length - 1, root.selected + delta));
+        }
+        if root.results[root.selected].header && root.selected + 1 < root.results.length {
+            root.selected += 1;
+        }
+        // Mantém a linha escolhida visível.
+        list.content-y = Math.max(Math.min(0px, list.content-y), -(root.selected * 46px));
+        if root.selected * 46px + list.content-y > list.height - 46px {
+            list.content-y = -(root.selected * 46px - list.height + 46px);
+        }
+    }
+
+    card := Rectangle {
+        x: 12px;
+        y: 12px;
+        width: parent.width - 24px;
+        height: parent.height - 24px;
+        background: T.ink;
+        border-radius: 22px;
+        border-width: 1px;
+        border-color: T.hairline;
+        drop-shadow-blur: 18px;
+        drop-shadow-offset-y: 6px;
+        drop-shadow-color: #00000090;
+        clip: true;
+
+        keys := FocusScope {
+            width: 100%;
+            height: 100%;
+            capture-key-pressed(event) => {
+                if event.text == Key.Escape {
+                    if root.page != "home" && root.page != "results" {
+                        root.open-page("home");
+                    } else if field.text != "" {
+                        field.text = "";
+                        root.edited("");
+                    } else {
+                        root.dismiss();
+                    }
+                    return accept;
+                }
+                if root.page == "results" {
+                    if event.text == Key.DownArrow {
+                        root.move(1);
+                        return accept;
+                    }
+                    if event.text == Key.UpArrow {
+                        root.move(-1);
+                        return accept;
+                    }
+                    if event.text == Key.Return && root.results.length > 0 {
+                        root.activate(root.results[root.selected].key, event.modifiers.control ? "ctrl" : event.modifiers.shift ? "shift" : "");
+                        return accept;
+                    }
+                }
+                reject
+            }
+
+            VerticalLayout {
+                width: 100%;
+                height: 100%;
+                padding-left: 20px;
+                padding-right: 20px;
+                padding-top: 18px;
+                padding-bottom: 12px;
+                spacing: 14px;
+
+                // Campo de busca
+                Rectangle {
+                    height: 46px;
+                    border-radius: 14px;
+                    background: T.surface;
+                    border-width: 1px;
+                    border-color: field.has-focus ? #5EE6C155 : T.hairline;
+                    HorizontalLayout {
+                        padding-left: 14px;
+                        padding-right: 8px;
+                        spacing: 10px;
+                        Image {
+                            source: Icons.get("search");
+                            colorize: T.text2;
+                            width: 17px;
+                            height: 17px;
+                            y: (parent.height - self.height) / 2;
+                        }
+                        Rectangle {
+                            field := TextInput {
+                                width: 100%;
+                                height: 100%;
+                                color: T.text;
+                                font-size: 14.5px;
+                                vertical-alignment: center;
+                                single-line: true;
+                                selection-background-color: #5EE6C155;
+                                edited => {
+                                    root.edited(self.text);
+                                }
+                            }
+                            if field.text == "": Text {
+                                x: 0;
+                                text: "Pesquisar apps, arquivos, sites, contas, timer...";
+                                color: T.muted;
+                                font-size: 14.5px;
+                                vertical-alignment: center;
+                                height: 100%;
+                            }
+                        }
+                        if root.searching: Text {
+                            text: "…";
+                            color: T.muted;
+                            font-size: 14px;
+                            vertical-alignment: center;
+                        }
+                        Chip {
+                            text: root.page == "apps" ? "Voltar" : "Todos os apps";
+                            active: root.page == "apps";
+                            y: (parent.height - self.height) / 2;
+                            clicked => {
+                                root.open-page(root.page == "apps" ? "home" : "apps");
+                            }
+                        }
+                    }
+                }
+
+                // Páginas
+                pages := Rectangle {
+                    vertical-stretch: 1;
+                    min-height: 0px;
+                    max-height: 100000px;
+
+                    if root.page == "home": VerticalLayout {
+                        width: pages.width;
+                        height: pages.height;
+                        spacing: 8px;
+                        HorizontalLayout {
+                            padding-left: 4px;
+                            Text {
+                                text: "Fixados";
+                                color: T.text2;
+                                font-size: 11.5px;
+                                font-weight: 600;
+                            }
+                        }
+                        if root.pins.length == 0: Text {
+                            text: "Clique com o botão direito num app da busca para fixar aqui.";
+                            color: T.muted;
+                            font-size: 12px;
+                            height: 60px;
+                            vertical-alignment: center;
+                        }
+                        if root.pins.length > 0: Rectangle {
+                            height: root.pins.length > 8 ? 164px : 82px;
+                            for tile[i] in root.pins: TileButton {
+                                x: Math.mod(i, 8) * 80px;
+                                y: Math.floor(i / 8) * 82px;
+                                tile: tile;
+                                visible: i < 16;
+                                clicked => {
+                                    root.activate(tile.key, "");
+                                }
+                                context(x, y) => {
+                                    root.context("pin", tile.key, self.x + x, self.y + y + 90px);
+                                }
+                            }
+                        }
+                        HorizontalLayout {
+                            padding-left: 4px;
+                            padding-top: 6px;
+                            Text {
+                                text: "Continuar";
+                                color: T.text2;
+                                font-size: 11.5px;
+                                font-weight: 600;
+                            }
+                        }
+                        if root.recent.length == 0: Text {
+                            text: "Os arquivos que você abrir aparecem aqui.";
+                            color: T.muted;
+                            font-size: 12px;
+                        }
+                        Flickable {
+                            vertical-stretch: 1;
+                            content-height: recent-col.preferred-height;
+                            recent-col := VerticalLayout {
+                                spacing: 2px;
+                                for item in root.recent: RecentRow {
+                                    item: item;
+                                    clicked => {
+                                        root.activate(item.key, "");
+                                    }
+                                    context(x, y) => {
+                                        root.context("recent", item.key, x, self.y + y);
+                                    }
+                                }
+                            }
+                        }
+                        if root.show-tips: Rectangle {
+                            height: 32px;
+                            border-radius: 10px;
+                            background: T.surface;
+                            border-width: 1px;
+                            border-color: T.hairline;
+                            HorizontalLayout {
+                                padding-left: 12px;
+                                padding-right: 4px;
+                                Text {
+                                    text: "dica: img:, video:, musica:, doc:, pasta: filtram · >, @, /, =, ?, ! trocam o modo";
+                                    color: T.text2;
+                                    font-size: 11px;
+                                    vertical-alignment: center;
+                                    overflow: elide;
+                                }
+                                Rectangle {
+                                    width: 26px;
+                                    tip-close := TouchArea {
+                                        clicked => {
+                                            root.dismiss-tips();
+                                        }
+                                    }
+                                    Image {
+                                        source: Icons.get("close");
+                                        colorize: tip-close.has-hover ? T.text : T.muted;
+                                        width: 12px;
+                                        height: 12px;
+                                    }
+                                }
+                            }
+                        }
+                    }
+
+                    VerticalLayout {
+                        width: pages.width;
+                        height: pages.height;
+                        visible: root.page == "results";
+                        if root.results.length == 0: Text {
+                            text: root.searching ? "Procurando…" : "Nada encontrado.";
+                            color: T.muted;
+                            font-size: 12.5px;
+                            horizontal-alignment: center;
+                            height: 80px;
+                            vertical-alignment: center;
+                        }
+                        list := Flickable {
+                            vertical-stretch: 1;
+                            content-height: result-col.preferred-height;
+                            result-col := VerticalLayout {
+                                spacing: 0px;
+                                for item[i] in root.results: ResultRow {
+                                    item: item;
+                                    selected: i == root.selected;
+                                    clicked => {
+                                        root.selected = i;
+                                        root.activate(item.key, "");
+                                    }
+                                    variant(kind) => {
+                                        root.activate(item.key, kind);
+                                    }
+                                    context(x, y) => {
+                                        root.selected = i;
+                                        root.context("result", item.key, x, self.y + y + 60px + list.content-y);
+                                    }
+                                }
+                            }
+                        }
+                    }
+
+                    if root.page == "apps": VerticalLayout {
+                        width: pages.width;
+                        height: pages.height;
+                        spacing: 10px;
+                        HorizontalLayout {
+                            spacing: 6px;
+                            alignment: start;
+                            for c in root.categories: Chip {
+                                text: c;
+                                active: c == root.category;
+                                clicked => {
+                                    root.pick-category(c);
+                                }
+                            }
+                        }
+                        Flickable {
+                            vertical-stretch: 1;
+                            content-height: apps-col.preferred-height;
+                            apps-col := VerticalLayout {
+                                for item in root.apps: ResultRow {
+                                    item: item;
+                                    selected: false;
+                                    clicked => {
+                                        root.activate(item.key, "");
+                                    }
+                                    context(x, y) => {
+                                        root.context("app", item.key, x, self.y + y + 100px);
+                                    }
+                                }
+                            }
+                        }
+                    }
+
+                    if root.page == "background": VerticalLayout {
+                        width: pages.width;
+                        height: pages.height;
+                        spacing: 10px;
+                        Text {
+                            text: "Em segundo plano";
+                            color: T.text2;
+                            font-size: 11.5px;
+                            font-weight: 600;
+                        }
+                        if root.tray-apps.length == 0: Text {
+                            text: "Nenhum app aberto na bandeja agora.";
+                            color: T.muted;
+                            font-size: 12px;
+                        }
+                        Flickable {
+                            vertical-stretch: 1;
+                            content-height: Math.ceil(root.tray-apps.length / 7) * 86px;
+                            for t[i] in root.tray-apps: TileButton {
+                                x: Math.mod(i, 7) * (parent.width / 7) + (parent.width / 7 - self.width) / 2;
+                                y: Math.floor(i / 7) * 86px;
+                                tile: t;
+                                clicked => {
+                                    root.background-open(t.key);
+                                }
+                                context(x, y) => {
+                                    root.context("background", t.key, self.x + x, self.y + y + 100px);
+                                }
+                            }
+                        }
+                        Text {
+                            text: "Clique abre o app · botão direito: fechar ou encerrar.";
+                            color: T.muted;
+                            font-size: 11.5px;
+                        }
+                    }
+
+                    if root.page == "notifications": VerticalLayout {
+                        width: pages.width;
+                        height: pages.height;
+                        spacing: 8px;
+                        HorizontalLayout {
+                            spacing: 6px;
+                            Text {
+                                text: "Notificações";
+                                color: T.text2;
+                                font-size: 11.5px;
+                                font-weight: 600;
+                                vertical-alignment: center;
+                                horizontal-stretch: 1;
+                            }
+                            Chip {
+                                text: root.quiet ? "Não perturbe ligado" : "Não perturbe";
+                                active: root.quiet;
+                                clicked => {
+                                    root.toggle-quiet();
+                                }
+                            }
+                            Chip {
+                                text: "Limpar tudo";
+                                clicked => {
+                                    root.notice("", "clear");
+                                }
+                            }
+                        }
+                        if root.notices-note != "": Rectangle {
+                            height: note-text.preferred-height + 16px;
+                            border-radius: 10px;
+                            background: #FFFFFF07;
+                            note-text := Text {
+                                x: 10px;
+                                width: parent.width - 20px;
+                                text: root.notices-note;
+                                color: T.text2;
+                                font-size: 11.5px;
+                                wrap: word-wrap;
+                            }
+                            TouchArea {
+                                mouse-cursor: pointer;
+                                clicked => {
+                                    root.notice("", "permission");
+                                }
+                            }
+                        }
+                        if root.notices.length == 0: VerticalLayout {
+                            vertical-stretch: 1;
+                            alignment: center;
+                            spacing: 8px;
+                            HorizontalLayout {
+                                alignment: center;
+                                Image {
+                                    source: Icons.get("bell");
+                                    colorize: T.muted;
+                                    width: 28px;
+                                    height: 28px;
+                                }
+                            }
+                            Text {
+                                text: "Tudo em dia";
+                                color: T.text2;
+                                font-size: 13px;
+                                horizontal-alignment: center;
+                            }
+                        }
+                        if root.notices.length > 0: Flickable {
+                            vertical-stretch: 1;
+                            content-height: notices-col.preferred-height;
+                            notices-col := VerticalLayout {
+                                spacing: 6px;
+                                for n in root.notices: NoticeRow {
+                                    item: n;
+                                    clicked => {
+                                        root.notice(n.key, "open");
+                                    }
+                                    dismiss => {
+                                        root.notice(n.key, "dismiss");
+                                    }
+                                }
+                            }
+                        }
+                    }
+
+                    if root.page == "power": VerticalLayout {
+                        width: pages.width;
+                        height: pages.height;
+                        spacing: 12px;
+                        alignment: start;
+                        Text {
+                            text: "Energia";
+                            color: T.text2;
+                            font-size: 11.5px;
+                            font-weight: 600;
+                        }
+                        Rectangle {
+                            height: Math.ceil(root.power.length / 4) * 102px;
+                            for b[i] in root.power: PowerTile {
+                                x: Math.mod(i, 4) * (parent.width + 10px) / 4;
+                                y: Math.floor(i / 4) * 102px;
+                                width: (parent.width - 30px) / 4;
+                                item: b;
+                                clicked => {
+                                    root.power-action(b.key);
+                                }
+                            }
+                        }
+                        Text {
+                            text: "Reiniciar, desligar e sair da sessão pedem dois cliques.";
+                            color: T.muted;
+                            font-size: 11.5px;
+                        }
+                    }
+                }
+
+                // Rodapé
+                Rectangle {
+                    height: 1px;
+                    background: T.hairline;
+                }
+                HorizontalLayout {
+                    height: 36px;
+                    spacing: 4px;
+                    FooterButton {
+                        icon: "user";
+                        label: root.person;
+                        clicked => {
+                            root.open-settings();
+                        }
+                    }
+                    Text {
+                        text: root.status;
+                        color: T.text2;
+                        font-size: 11.5px;
+                        vertical-alignment: center;
+                        horizontal-alignment: center;
+                        overflow: elide;
+                        horizontal-stretch: 1;
+                    }
+                    FooterButton {
+                        icon: "chevron-up";
+                        active: root.page == "background";
+                        clicked => {
+                            root.open-page(root.page == "background" ? "home" : "background");
+                        }
+                    }
+                    FooterButton {
+                        icon: "bell";
+                        active: root.page == "notifications";
+                        badge: root.unread > 0;
+                        clicked => {
+                            root.open-page(root.page == "notifications" ? "home" : "notifications");
+                        }
+                    }
+                    Rectangle {
+                        width: 6px;
+                    }
+                    FooterButton {
+                        icon: "sliders";
+                        clicked => {
+                            root.tool("controls");
+                        }
+                    }
+                    Rectangle {
+                        width: 6px;
+                    }
+                    FooterButton {
+                        icon: "settings";
+                        clicked => {
+                            root.open-settings();
+                        }
+                    }
+                    FooterButton {
+                        icon: "power";
+                        active: root.page == "power";
+                        clicked => {
+                            root.open-page(root.page == "power" ? "home" : "power");
+                        }
+                    }
+                }
+            }
+        }
+    }
+}

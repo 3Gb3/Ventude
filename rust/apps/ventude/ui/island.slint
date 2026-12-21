@@ -1,0 +1,2983 @@
+// A ilha do Ventude em Rust: pílula fechada (data, hora, anéis das IAs) e painel aberto
+// (Início, IAs, Agenda e Tarefas). Mesmas cores, medidas e tempos da versão em Python.
+
+export global T {
+    out property <color> ink: #08090D;
+    out property <color> surface: #11141B;
+    out property <color> surface2: #181C25;
+    out property <color> surface3: #222734;
+    out property <color> hairline: #FFFFFF12;
+    out property <color> halo: #FFFFFF0E;
+    out property <color> halo-press: #FFFFFF1A;
+    out property <color> text: #F2F4F8;
+    out property <color> text2: #A8AFBF;
+    out property <color> muted: #697084;
+    out property <color> accent: #5EE6C1;
+    // Segunda cor do gradiente da marca (as voltas de baixo do tornadinho) e o próprio gradiente.
+    out property <color> accent2: #42B8F6;
+    out property <color> accent-line: #2C7F6C;
+    out property <brush> brand: @linear-gradient(90deg, #5EE6C1 0%, #42B8F6 100%);
+    // Vidro: a borda clareia em cima.
+    out property <brush> glass: @linear-gradient(180deg, #FFFFFF21 0%, #FFFFFF0A 45%, #FFFFFF08 100%);
+    out property <color> accent-soft: #0F302C;
+    out property <color> accent-text: #03201A;
+    out property <color> warn: #F6C35B;
+    out property <color> danger: #F57B83;
+}
+
+export global Icons {
+    out property <image> home: @image-url("../../../assets/icons/home.svg");
+    out property <image> gauge: @image-url("../../../assets/icons/gauge.svg");
+    out property <image> calendar: @image-url("../../../assets/icons/calendar.svg");
+    out property <image> tasks: @image-url("../../../assets/icons/check-square.svg");
+    out property <image> check: @image-url("../../../assets/icons/check.svg");
+    out property <image> close: @image-url("../../../assets/icons/close.svg");
+    out property <image> refresh: @image-url("../../../assets/icons/refresh.svg");
+    out property <image> clock: @image-url("../../../assets/icons/clock.svg");
+    out property <image> spark: @image-url("../../../assets/icons/spark.svg");
+    out property <image> none: @image-url("../../../assets/icons/dot.svg");
+    out property <image> eye: @image-url("../../../assets/icons/eye.svg");
+    out property <image> eye-off: @image-url("../../../assets/icons/eye-off.svg");
+    out property <image> power: @image-url("../../../assets/icons/power.svg");
+    out property <image> log-out: @image-url("../../../assets/icons/log-out.svg");
+    out property <image> settings: @image-url("../../../assets/icons/settings.svg");
+    out property <image> sun: @image-url("../../../assets/icons/sun.svg");
+    out property <image> moon: @image-url("../../../assets/icons/moon.svg");
+    out property <image> cloud: @image-url("../../../assets/icons/cloud.svg");
+    out property <image> cloud-sun: @image-url("../../../assets/icons/cloud-sun.svg");
+    out property <image> cloud-moon: @image-url("../../../assets/icons/cloud-moon.svg");
+    out property <image> fog: @image-url("../../../assets/icons/fog.svg");
+    out property <image> rain: @image-url("../../../assets/icons/rain.svg");
+    out property <image> snow: @image-url("../../../assets/icons/snow.svg");
+    out property <image> storm: @image-url("../../../assets/icons/storm.svg");
+    out property <image> cpu: @image-url("../../../assets/icons/cpu.svg");
+    out property <image> gpu: @image-url("../../../assets/icons/gpu.svg");
+    out property <image> memory: @image-url("../../../assets/icons/memory.svg");
+    out property <image> thermo: @image-url("../../../assets/icons/thermo.svg");
+    out property <image> hard-drive: @image-url("../../../assets/icons/hard-drive.svg");
+    out property <image> arrow-down: @image-url("../../../assets/icons/arrow-down.svg");
+    out property <image> arrow-up: @image-url("../../../assets/icons/arrow-up.svg");
+    out property <image> activity: @image-url("../../../assets/icons/activity.svg");
+    out property <image> battery: @image-url("../../../assets/icons/battery.svg");
+    out property <image> volume: @image-url("../../../assets/icons/volume.svg");
+    out property <image> volume-x: @image-url("../../../assets/icons/volume-x.svg");
+    out property <image> mic: @image-url("../../../assets/icons/mic.svg");
+    out property <image> mic-off: @image-url("../../../assets/icons/mic-off.svg");
+    out property <image> headphones: @image-url("../../../assets/icons/headphones.svg");
+    out property <image> monitor: @image-url("../../../assets/icons/monitor.svg");
+    out property <image> bluetooth: @image-url("../../../assets/icons/bluetooth.svg");
+    out property <image> play: @image-url("../../../assets/icons/play.svg");
+    out property <image> pause: @image-url("../../../assets/icons/pause.svg");
+    out property <image> skip-back: @image-url("../../../assets/icons/skip-back.svg");
+    out property <image> skip-forward: @image-url("../../../assets/icons/skip-forward.svg");
+    out property <image> music: @image-url("../../../assets/icons/music.svg");
+    out property <image> chart: @image-url("../../../assets/icons/chart.svg");
+    out property <image> news: @image-url("../../../assets/icons/news.svg");
+    out property <image> droplet: @image-url("../../../assets/icons/droplet.svg");
+    out property <image> wind: @image-url("../../../assets/icons/wind.svg");
+    out property <image> sunrise: @image-url("../../../assets/icons/sunrise.svg");
+    out property <image> night: @image-url("../../../assets/icons/night.svg");
+    out property <image> coffee: @image-url("../../../assets/icons/coffee.svg");
+    out property <image> lock: @image-url("../../../assets/icons/lock.svg");
+    out property <image> external: @image-url("../../../assets/icons/external.svg");
+    out property <image> wifi: @image-url("../../../assets/icons/wifi.svg");
+    out property <image> ethernet: @image-url("../../../assets/icons/ethernet.svg");
+    out property <image> sliders: @image-url("../../../assets/icons/sliders.svg");
+    out property <image> admin: @image-url("../../../assets/icons/admin.svg");
+    out property <image> alert: @image-url("../../../assets/icons/alert.svg");
+    out property <image> apps: @image-url("../../../assets/icons/apps.svg");
+    out property <image> back: @image-url("../../../assets/icons/back.svg");
+    out property <image> battery-charging: @image-url("../../../assets/icons/battery-charging.svg");
+    out property <image> battery-low: @image-url("../../../assets/icons/battery-low.svg");
+    out property <image> bell: @image-url("../../../assets/icons/bell.svg");
+    out property <image> bell-off: @image-url("../../../assets/icons/bell-off.svg");
+    out property <image> calculator: @image-url("../../../assets/icons/calculator.svg");
+    out property <image> camera: @image-url("../../../assets/icons/camera.svg");
+    out property <image> chevron-down: @image-url("../../../assets/icons/chevron-down.svg");
+    out property <image> chevron-left: @image-url("../../../assets/icons/chevron-left.svg");
+    out property <image> chevron-right: @image-url("../../../assets/icons/chevron-right.svg");
+    out property <image> chevron-up: @image-url("../../../assets/icons/chevron-up.svg");
+    out property <image> clipboard: @image-url("../../../assets/icons/clipboard.svg");
+    out property <image> code: @image-url("../../../assets/icons/code.svg");
+    out property <image> copy: @image-url("../../../assets/icons/copy.svg");
+    out property <image> details: @image-url("../../../assets/icons/details.svg");
+    out property <image> dock: @image-url("../../../assets/icons/dock.svg");
+    out property <image> document: @image-url("../../../assets/icons/document.svg");
+    out property <image> download: @image-url("../../../assets/icons/download.svg");
+    out property <image> edit: @image-url("../../../assets/icons/edit.svg");
+    out property <image> file: @image-url("../../../assets/icons/file.svg");
+    out property <image> focus: @image-url("../../../assets/icons/focus.svg");
+    out property <image> folder: @image-url("../../../assets/icons/folder.svg");
+    out property <image> folder-open: @image-url("../../../assets/icons/folder-open.svg");
+    out property <image> folder-plus: @image-url("../../../assets/icons/folder-plus.svg");
+    out property <image> forward: @image-url("../../../assets/icons/forward.svg");
+    out property <image> git: @image-url("../../../assets/icons/git.svg");
+    out property <image> globe: @image-url("../../../assets/icons/globe.svg");
+    out property <image> grid: @image-url("../../../assets/icons/grid.svg");
+    out property <image> hibernation: @image-url("../../../assets/icons/hibernation.svg");
+    out property <image> image: @image-url("../../../assets/icons/image.svg");
+    out property <image> inbox: @image-url("../../../assets/icons/inbox.svg");
+    out property <image> info: @image-url("../../../assets/icons/info.svg");
+    out property <image> keyboard: @image-url("../../../assets/icons/keyboard.svg");
+    out property <image> list: @image-url("../../../assets/icons/list.svg");
+    out property <image> maximize: @image-url("../../../assets/icons/maximize.svg");
+    out property <image> minus: @image-url("../../../assets/icons/minus.svg");
+    out property <image> more: @image-url("../../../assets/icons/more.svg");
+    out property <image> panel-right: @image-url("../../../assets/icons/panel-right.svg");
+    out property <image> pin: @image-url("../../../assets/icons/pin.svg");
+    out property <image> pipette: @image-url("../../../assets/icons/pipette.svg");
+    out property <image> plus: @image-url("../../../assets/icons/plus.svg");
+    out property <image> power-badge: @image-url("../../../assets/icons/power-badge.svg");
+    out property <image> qr: @image-url("../../../assets/icons/qr.svg");
+    out property <image> refresh-badge: @image-url("../../../assets/icons/refresh-badge.svg");
+    out property <image> rename: @image-url("../../../assets/icons/rename.svg");
+    out property <image> restore: @image-url("../../../assets/icons/restore.svg");
+    out property <image> rotate-cw: @image-url("../../../assets/icons/rotate-cw.svg");
+    out property <image> scan: @image-url("../../../assets/icons/scan.svg");
+    out property <image> scissors: @image-url("../../../assets/icons/scissors.svg");
+    out property <image> search: @image-url("../../../assets/icons/search.svg");
+    out property <image> shield: @image-url("../../../assets/icons/shield.svg");
+    out property <image> sort: @image-url("../../../assets/icons/sort.svg");
+    out property <image> speaker: @image-url("../../../assets/icons/speaker.svg");
+    out property <image> star: @image-url("../../../assets/icons/star.svg");
+    out property <image> switch: @image-url("../../../assets/icons/switch.svg");
+    out property <image> tab-plus: @image-url("../../../assets/icons/tab-plus.svg");
+    out property <image> task-view: @image-url("../../../assets/icons/task-view.svg");
+    out property <image> terminal: @image-url("../../../assets/icons/terminal.svg");
+    out property <image> trash: @image-url("../../../assets/icons/trash.svg");
+    out property <image> user: @image-url("../../../assets/icons/user.svg");
+    out property <image> ventude: @image-url("../../../assets/icons/ventude.svg");
+    out property <image> tornado: @image-url("../../../assets/icons/tornado.svg");
+    out property <image> volume-1: @image-url("../../../assets/icons/volume-1.svg");
+    out property <image> wifi-off: @image-url("../../../assets/icons/wifi-off.svg");
+    out property <image> window: @image-url("../../../assets/icons/window.svg");
+    out property <image> x-circle: @image-url("../../../assets/icons/x-circle.svg");
+
+    public pure function get(name: string) -> image {
+        return name == "home" ? self.home
+            : name == "gauge" ? self.gauge
+            : name == "calendar" ? self.calendar
+            : name == "check-square" ? self.tasks
+            : name == "eye" ? self.eye
+            : name == "eye-off" ? self.eye-off
+            : name == "power" ? self.power
+            : name == "log-out" ? self.log-out
+            : name == "settings" ? self.settings
+            : name == "sun" ? self.sun
+            : name == "moon" ? self.moon
+            : name == "cloud" ? self.cloud
+            : name == "cloud-sun" ? self.cloud-sun
+            : name == "cloud-moon" ? self.cloud-moon
+            : name == "fog" ? self.fog
+            : name == "rain" ? self.rain
+            : name == "snow" ? self.snow
+            : name == "storm" ? self.storm
+            : name == "cpu" ? self.cpu
+            : name == "gpu" ? self.gpu
+            : name == "memory" ? self.memory
+            : name == "thermo" ? self.thermo
+            : name == "hard-drive" ? self.hard-drive
+            : name == "arrow-down" ? self.arrow-down
+            : name == "arrow-up" ? self.arrow-up
+            : name == "activity" ? self.activity
+            : name == "battery" ? self.battery
+            : name == "volume" ? self.volume
+            : name == "volume-x" ? self.volume-x
+            : name == "mic" ? self.mic
+            : name == "mic-off" ? self.mic-off
+            : name == "headphones" ? self.headphones
+            : name == "monitor" ? self.monitor
+            : name == "bluetooth" ? self.bluetooth
+            : name == "play" ? self.play
+            : name == "pause" ? self.pause
+            : name == "skip-back" ? self.skip-back
+            : name == "skip-forward" ? self.skip-forward
+            : name == "music" ? self.music
+            : name == "chart" ? self.chart
+            : name == "news" ? self.news
+            : name == "droplet" ? self.droplet
+            : name == "wind" ? self.wind
+            : name == "sunrise" ? self.sunrise
+            : name == "night" ? self.night
+            : name == "coffee" ? self.coffee
+            : name == "lock" ? self.lock
+            : name == "external" ? self.external
+            : name == "wifi" ? self.wifi
+            : name == "ethernet" ? self.ethernet
+            : name == "sliders" ? self.sliders
+            : name == "check" ? self.check
+            : name == "close" ? self.close
+            : name == "refresh" ? self.refresh
+            : name == "clock" ? self.clock
+            : name == "spark" ? self.spark
+            : name == "dot" ? self.none
+            : name == "admin" ? self.admin
+            : name == "alert" ? self.alert
+            : name == "apps" ? self.apps
+            : name == "back" ? self.back
+            : name == "battery-charging" ? self.battery-charging
+            : name == "battery-low" ? self.battery-low
+            : name == "bell" ? self.bell
+            : name == "bell-off" ? self.bell-off
+            : name == "calculator" ? self.calculator
+            : name == "camera" ? self.camera
+            : name == "chevron-down" ? self.chevron-down
+            : name == "chevron-left" ? self.chevron-left
+            : name == "chevron-right" ? self.chevron-right
+            : name == "chevron-up" ? self.chevron-up
+            : name == "clipboard" ? self.clipboard
+            : name == "code" ? self.code
+            : name == "copy" ? self.copy
+            : name == "details" ? self.details
+            : name == "dock" ? self.dock
+            : name == "document" ? self.document
+            : name == "download" ? self.download
+            : name == "edit" ? self.edit
+            : name == "file" ? self.file
+            : name == "focus" ? self.focus
+            : name == "folder" ? self.folder
+            : name == "folder-open" ? self.folder-open
+            : name == "folder-plus" ? self.folder-plus
+            : name == "forward" ? self.forward
+            : name == "git" ? self.git
+            : name == "globe" ? self.globe
+            : name == "grid" ? self.grid
+            : name == "hibernation" ? self.hibernation
+            : name == "image" ? self.image
+            : name == "inbox" ? self.inbox
+            : name == "info" ? self.info
+            : name == "keyboard" ? self.keyboard
+            : name == "list" ? self.list
+            : name == "maximize" ? self.maximize
+            : name == "minus" ? self.minus
+            : name == "more" ? self.more
+            : name == "panel-right" ? self.panel-right
+            : name == "pin" ? self.pin
+            : name == "pipette" ? self.pipette
+            : name == "plus" ? self.plus
+            : name == "power-badge" ? self.power-badge
+            : name == "qr" ? self.qr
+            : name == "refresh-badge" ? self.refresh-badge
+            : name == "rename" ? self.rename
+            : name == "restore" ? self.restore
+            : name == "rotate-cw" ? self.rotate-cw
+            : name == "scan" ? self.scan
+            : name == "scissors" ? self.scissors
+            : name == "search" ? self.search
+            : name == "shield" ? self.shield
+            : name == "sort" ? self.sort
+            : name == "speaker" ? self.speaker
+            : name == "star" ? self.star
+            : name == "switch" ? self.switch
+            : name == "tab-plus" ? self.tab-plus
+            : name == "task-view" ? self.task-view
+            : name == "terminal" ? self.terminal
+            : name == "trash" ? self.trash
+            : name == "user" ? self.user
+            : name == "ventude" ? self.ventude
+            : name == "tornado" ? self.tornado
+            : name == "volume-1" ? self.volume-1
+            : name == "wifi-off" ? self.wifi-off
+            : name == "window" ? self.window
+            : name == "x-circle" ? self.x-circle
+            : self.none;
+    }
+}
+
+export struct RingData { key: string, used: float, color: color, known: bool }
+export struct DayData { letter: string, day: int, today: bool, busy: bool }
+export struct EventData { title: string, when: string, today: bool }
+export struct TaskData { id: int, text: string, done: bool }
+export struct LimitData { name: string, label: string, used: float, known: bool, detail: string, color: color, first: bool }
+// Uma aba é um grupo de páginas irmãs (ex.: Agenda + Tarefas); `current` é a última aberta nele.
+export struct TabData { icon: string, keys: [string], labels: [string], current: string }
+export struct MediaData { has: bool, title: string, artist: string, lyric: string, playing: bool, progress: float, elapsed: string, total: string, art: image, has-art: bool, can-seek: bool, can-prev: bool, can-next: bool }
+export struct WeatherData { has: bool, place: string, temp: string, icon: string, description: string, details: string, rain: string }
+export struct DayWeather { name: string, icon: string, max: string, min: string, rain: string }
+export struct HourWeather { time: string, icon: string, temp: string, rain: string }
+export struct MetricData { key: string, label: string, value: string, detail: string, pct: float, icon: string, history: [float] }
+export struct DeviceData { id: string, name: string, icon: string, default: bool }
+export struct AppVolume { key: string, name: string, level: float, muted: bool, active: bool }
+export struct RowData { title: string, detail: string, value: string, up: bool, down: bool, link: string }
+
+// Anel de uso (0 a 100), como o Ring(16, 2.6) da pílula em Python.
+component Ring inherits Rectangle {
+    in property <float> used;
+    in property <color> tint;
+    in property <bool> known: true;
+    in property <length> stroke: 2.6px;
+    property <float> r: 50 - (root.stroke / root.width) * 50;
+    property <angle> a: 360deg * min(root.used, 99.9) / 100;
+    width: 16px;
+    height: self.width;
+    Rectangle {
+        border-radius: self.width / 2;
+        border-width: root.stroke;
+        border-color: #FFFFFF1F;
+    }
+    if root.known && root.used >= 0.5: Path {
+        width: 100%;
+        height: 100%;
+        viewbox-width: 100;
+        viewbox-height: 100;
+        stroke: root.tint;
+        stroke-width: root.stroke;
+        stroke-line-cap: round;
+        MoveTo {
+            x: 50;
+            y: 50 - root.r;
+        }
+        ArcTo {
+            x: 50 + root.r * sin(root.a);
+            y: 50 - root.r * cos(root.a);
+            radius-x: root.r;
+            radius-y: root.r;
+            large-arc: root.a > 180deg;
+            sweep: true;
+        }
+    }
+}
+
+component Card inherits Rectangle {
+    background: @linear-gradient(180deg, #141822 0%, T.surface 60%);
+    border-radius: 18px;
+    border-width: 1px;
+    border-color: T.glass;
+    // fio de luz no topo
+    Rectangle {
+        x: 18px;
+        y: 0;
+        width: parent.width - 36px;
+        height: 1px;
+        background: @linear-gradient(90deg, #FFFFFF00 0%, #FFFFFF26 50%, #FFFFFF00 100%);
+    }
+}
+
+component CardTitle inherits HorizontalLayout {
+    in property <image> icon;
+    in property <string> text;
+    spacing: 7px;
+    Image {
+        source: root.icon;
+        colorize: T.text2;
+        width: 15px;
+        height: 15px;
+        y: (parent.height - self.height) / 2;
+    }
+    Text {
+        text: root.text;
+        color: T.text2;
+        font-size: 12px;
+        font-weight: 600;
+        vertical-alignment: center;
+    }
+}
+
+export struct QuickTile { key: string, icon: string, title: string, state: string, on: bool }
+
+/// Tecla dos Controles (104×54): ícone, nome e o estado embaixo; ligada fica com fundo menta.
+// Tecla dos Controles (Ventude 3): ícone numa bolinha, nome e estado; ligada ganha o gradiente.
+component QuickButton inherits Rectangle {
+    in property <QuickTile> tile;
+    callback clicked();
+    height: 66px;
+    border-radius: 15px;
+    background: #161922;
+    border-width: 1px;
+    border-color: root.tile.on ? #5EE6C159 : touch.has-hover ? #FFFFFF1A : #FFFFFF0F;
+    // ligada: um véu do gradiente da marca
+    if root.tile.on: Rectangle {
+        border-radius: 15px;
+        background: @linear-gradient(135deg, #5EE6C129 0%, #42B8F629 100%);
+    }
+    Rectangle {
+        border-radius: 15px;
+        background: touch.pressed ? T.halo-press : touch.has-hover ? T.halo : transparent;
+    }
+    Rectangle {
+        x: 10px;
+        y: 9px;
+        width: 24px;
+        height: 24px;
+        border-radius: 12px;
+        background: root.tile.on ? @linear-gradient(135deg, #5EE6C1 0%, #42B8F6 100%) : T.surface3;
+        Image {
+            source: Icons.get(root.tile.icon);
+            colorize: root.tile.on ? T.accent-text : T.text2;
+            width: 14px;
+            height: 14px;
+        }
+    }
+    Text {
+        x: 11px;
+        y: 36px;
+        width: root.width - 20px;
+        text: root.tile.title;
+        color: T.text;
+        font-size: 12px;
+        font-weight: 600;
+        overflow: elide;
+    }
+    Text {
+        x: 11px;
+        y: 50px;
+        width: root.width - 20px;
+        text: root.tile.state;
+        color: root.tile.on ? T.accent : T.muted;
+        font-size: 10px;
+        overflow: elide;
+    }
+    touch := TouchArea {
+        mouse-cursor: pointer;
+        clicked => {
+            root.clicked();
+        }
+    }
+}
+
+component LinkButton inherits Rectangle {
+    in property <string> text;
+    callback clicked();
+    height: 26px;
+    width: label.preferred-width + 16px;
+    border-radius: 8px;
+    background: touch.has-hover ? #FFFFFF10 : transparent;
+    label := Text {
+        text: root.text;
+        color: touch.has-hover ? T.text : T.text2;
+        font-size: 11.5px;
+        font-weight: 600;
+        vertical-alignment: center;
+    }
+    touch := TouchArea {
+        mouse-cursor: pointer;
+        clicked => {
+            root.clicked();
+        }
+    }
+}
+
+// Uma aba (grupo de páginas). Fechada, só o ícone; ativa, cresce com os nomes das páginas lado a
+// lado e um tracinho em gradiente sob a aberta. Clicar num nome apagado troca de página no grupo.
+component TabButton inherits Rectangle {
+    in property <TabData> group;
+    in property <string> open;
+    property <bool> active: root.group.keys[0] == root.open || (root.group.keys.length > 1 && root.group.keys[1] == root.open) || (root.group.keys.length > 2 && root.group.keys[2] == root.open);
+    callback picked(string);
+    // posição e largura, para o indicador que desliza atrás da aba ativa
+    callback place(length, length);
+    changed active => {
+        if self.active {
+            root.place(self.x, self.width);
+        }
+    }
+    changed x => {
+        if self.active {
+            root.place(self.x, self.width);
+        }
+    }
+    changed width => {
+        if self.active {
+            root.place(self.x, self.width);
+        }
+    }
+    height: 34px;
+    border-radius: 17px;
+    background: !root.active && touch.has-hover ? T.halo : transparent;
+    touch := TouchArea {
+        mouse-cursor: pointer;
+        clicked => {
+            root.picked(root.group.current);
+        }
+    }
+    HorizontalLayout {
+        padding-left: 10px;
+        padding-right: root.active ? 14px : 10px;
+        spacing: 7px;
+        Image {
+            source: Icons.get(root.group.icon);
+            colorize: root.active ? T.text : T.text2;
+            width: 16px;
+            height: 16px;
+            y: (parent.height - self.height) / 2;
+        }
+        if root.active: HorizontalLayout {
+            spacing: 12px;
+            for label[i] in root.group.labels: seg-item := Rectangle {
+                property <bool> current: root.group.keys[i] == root.open;
+                HorizontalLayout {
+                    Text {
+                        text: label;
+                        color: seg-item.current || seg.has-hover ? T.text : T.text2;
+                        font-size: 12.5px;
+                        font-weight: 600;
+                        vertical-alignment: center;
+                    }
+                }
+                if seg-item.current && root.group.labels.length > 1: Rectangle {
+                    y: parent.height - 6px;
+                    height: 2px;
+                    border-radius: 1px;
+                    background: T.brand;
+                }
+                seg := TouchArea {
+                    mouse-cursor: pointer;
+                    clicked => {
+                        root.picked(root.group.keys[i]);
+                    }
+                }
+            }
+        }
+    }
+}
+
+component RoundButton inherits Rectangle {
+    in property <image> icon;
+    callback clicked();
+    width: 34px;
+    height: 34px;
+    border-radius: 17px;
+    background: touch.pressed ? T.halo-press : touch.has-hover ? T.halo : transparent;
+    Image {
+        source: root.icon;
+        colorize: T.text2;
+        width: 16px;
+        height: 16px;
+    }
+    touch := TouchArea {
+        clicked => {
+            root.clicked();
+        }
+    }
+}
+
+component TaskRow inherits Rectangle {
+    in property <TaskData> task;
+    callback toggled();
+    height: 32px;
+    border-radius: 10px;
+    background: touch.has-hover ? T.halo : transparent;
+    HorizontalLayout {
+        padding-left: 6px;
+        padding-right: 6px;
+        spacing: 9px;
+        Rectangle {
+            width: 17px;
+            height: 17px;
+            y: (parent.height - self.height) / 2;
+            border-radius: 5px;
+            border-width: root.task.done ? 0px : 1.5px;
+            border-color: T.muted;
+            background: root.task.done ? T.accent : transparent;
+            if root.task.done: Image {
+                source: Icons.check;
+                colorize: T.accent-text;
+                width: 12px;
+                height: 12px;
+            }
+        }
+        Text {
+            text: root.task.text;
+            color: root.task.done ? T.muted : T.text;
+            font-size: 13px;
+            overflow: elide;
+            vertical-alignment: center;
+        }
+    }
+    touch := TouchArea {
+        clicked => {
+            root.toggled();
+        }
+    }
+}
+
+component LimitBar inherits VerticalLayout {
+    in property <LimitData> data;
+    spacing: 6px;
+    HorizontalLayout {
+        spacing: 8px;
+        Text {
+            text: root.data.label;
+            color: T.text;
+            font-size: 13px;
+            overflow: elide;
+            horizontal-stretch: 1;
+        }
+        Text {
+            text: root.data.known ? round(root.data.used) + "%" : "—";
+            color: root.data.used >= 90 ? T.danger : root.data.used >= 70 ? T.warn : T.text;
+            font-size: 13px;
+            font-weight: 600;
+        }
+    }
+    Rectangle {
+        height: 6px;
+        border-radius: 3px;
+        background: T.surface3;
+        Rectangle {
+            x: 0;
+            width: parent.width * clamp(root.data.used, 0, 100) / 100;
+            border-radius: 3px;
+            background: root.data.used >= 90 ? T.danger : root.data.used >= 70 ? T.warn : root.data.color;
+        }
+    }
+    if root.data.detail != "": Text {
+        text: root.data.detail;
+        color: T.muted;
+        font-size: 11.5px;
+    }
+}
+
+// Barra de 0 a 1 que dá para arrastar (volume, posição da música).
+component Bar inherits Rectangle {
+    in property <float> value;
+    in property <color> tint: T.accent;
+    in property <bool> enabled: true;
+    callback changed(float);
+    property <float> drag;
+    property <float> shown: ta.pressed ? root.drag : root.value;
+    height: 18px;
+    Rectangle {
+        y: (parent.height - self.height) / 2;
+        height: 6px;
+        border-radius: 3px;
+        background: T.surface3;
+        Rectangle {
+            x: 0;
+            width: parent.width * clamp(root.shown, 0, 1);
+            border-radius: 3px;
+            background: !root.enabled ? T.muted : root.tint == T.accent ? T.brand : root.tint;
+        }
+    }
+    if root.enabled && (ta.has-hover || ta.pressed): Rectangle {
+        x: root.width * clamp(root.shown, 0, 1) - 7px;
+        y: (root.height - 14px) / 2;
+        width: 14px;
+        height: 14px;
+        border-radius: 7px;
+        background: T.text;
+    }
+    ta := TouchArea {
+        enabled: root.enabled;
+        pointer-event(ev) => {
+            if ev.kind == PointerEventKind.down {
+                root.drag = clamp(self.mouse-x / self.width, 0, 1);
+            } else if ev.kind == PointerEventKind.up {
+                root.changed(clamp(self.mouse-x / self.width, 0, 1));
+            }
+        }
+        moved => {
+            if self.pressed {
+                root.drag = clamp(self.mouse-x / self.width, 0, 1);
+                root.changed(root.drag);
+            }
+        }
+    }
+}
+
+component IconButton inherits Rectangle {
+    in property <image> icon;
+    in property <bool> on;
+    in property <bool> enabled: true;
+    in property <length> size: 34px;
+    callback clicked();
+    width: root.size;
+    height: root.size;
+    border-radius: root.size / 2;
+    background: root.on ? T.accent-soft : touch.pressed ? T.halo-press : touch.has-hover ? T.halo : transparent;
+    opacity: root.enabled ? 1 : 0.4;
+    Image {
+        source: root.icon;
+        colorize: root.on ? T.accent : T.text;
+        width: root.size * 0.47;
+        height: root.size * 0.47;
+    }
+    touch := TouchArea {
+        enabled: root.enabled;
+        clicked => {
+            root.clicked();
+        }
+    }
+}
+
+// Botão de ligar/desligar com rótulo (controles rápidos).
+component Toggle inherits Rectangle {
+    in property <image> icon;
+    in property <string> text;
+    in property <bool> on;
+    callback clicked();
+    height: 44px;
+    border-radius: 14px;
+    background: root.on ? T.accent-soft : touch.has-hover ? T.surface3 : T.surface2;
+    HorizontalLayout {
+        padding-left: 12px;
+        padding-right: 12px;
+        spacing: 9px;
+        Image {
+            source: root.icon;
+            colorize: root.on ? T.accent : T.text2;
+            width: 17px;
+            height: 17px;
+            y: (parent.height - self.height) / 2;
+        }
+        Text {
+            text: root.text;
+            color: root.on ? T.accent : T.text;
+            font-size: 12.5px;
+            font-weight: 600;
+            vertical-alignment: center;
+            overflow: elide;
+        }
+    }
+    touch := TouchArea {
+        clicked => {
+            root.clicked();
+        }
+    }
+}
+
+// Mini gráfico (0 a 100) das últimas leituras.
+component Spark inherits Rectangle {
+    in property <[float]> values;
+    in property <color> tint: T.accent;
+    height: 26px;
+    HorizontalLayout {
+        alignment: end;
+        spacing: 2px;
+        for v in root.values: Rectangle {
+            width: 4px;
+            Rectangle {
+                y: parent.height - self.height;
+                height: max(2px, parent.height * clamp(v, 0, 100) / 100);
+                border-radius: 1.5px;
+                background: root.tint;
+                opacity: 0.75;
+            }
+        }
+    }
+}
+
+component MetricCard inherits Rectangle {
+    in property <MetricData> m;
+    background: T.surface2;
+    border-radius: 14px;
+    VerticalLayout {
+        padding: 12px;
+        spacing: 6px;
+        HorizontalLayout {
+            spacing: 7px;
+            Image {
+                source: Icons.get(root.m.icon);
+                colorize: T.text2;
+                width: 15px;
+                height: 15px;
+                y: (parent.height - self.height) / 2;
+            }
+            Text {
+                text: root.m.label;
+                color: T.text2;
+                font-size: 12px;
+                font-weight: 600;
+                vertical-alignment: center;
+                horizontal-stretch: 1;
+            }
+            Text {
+                text: root.m.value;
+                color: root.m.pct >= 90 ? T.danger : root.m.pct >= 75 ? T.warn : T.text;
+                font-size: 15px;
+                font-weight: 600;
+                vertical-alignment: center;
+            }
+        }
+        Spark {
+            values: root.m.history;
+            tint: root.m.pct >= 90 ? T.danger : root.m.pct >= 75 ? T.warn : T.accent;
+        }
+        Text {
+            text: root.m.detail;
+            color: T.muted;
+            font-size: 11.5px;
+            overflow: elide;
+        }
+    }
+}
+
+component ListRow inherits Rectangle {
+    in property <RowData> item;
+    callback clicked();
+    height: 46px;
+    border-radius: 12px;
+    background: touch.has-hover && root.item.link != "" ? T.surface3 : T.surface2;
+    HorizontalLayout {
+        padding-left: 14px;
+        padding-right: 14px;
+        spacing: 12px;
+        VerticalLayout {
+            alignment: center;
+            horizontal-stretch: 1;
+            Text {
+                text: root.item.title;
+                color: T.text;
+                font-size: 13px;
+                font-weight: 600;
+                overflow: elide;
+            }
+            if root.item.detail != "": Text {
+                text: root.item.detail;
+                color: T.muted;
+                font-size: 11.5px;
+                overflow: elide;
+            }
+        }
+        Text {
+            text: root.item.value;
+            color: root.item.up ? T.accent : root.item.down ? T.danger : T.text2;
+            font-size: 13px;
+            font-weight: 600;
+            vertical-alignment: center;
+        }
+    }
+    touch := TouchArea {
+        clicked => {
+            root.clicked();
+        }
+    }
+}
+
+component Empty inherits Text {
+    color: T.muted;
+    font-size: 13px;
+    wrap: word-wrap;
+}
+
+// Bloco das grades de Atalhos e Estante (ícone em cima, nome embaixo).
+export struct GridTile { key: string, title: string, detail: string, icon: image, has-icon: bool, glyph: string, swatch: color, has-swatch: bool, pinned: bool, badge: string, missing: bool }
+
+component Chip inherits Rectangle {
+    in property <string> text;
+    in property <string> icon;
+    in property <bool> on;
+    callback clicked();
+    height: 30px;
+    width: row.preferred-width + 24px;
+    border-radius: 15px;
+    background: root.on ? T.accent-soft : chip-touch.pressed ? T.halo-press : chip-touch.has-hover ? T.surface3 : T.surface2;
+    border-width: 1px;
+    border-color: root.on ? #3C8C70 : T.hairline;
+    row := HorizontalLayout {
+        x: 12px;
+        spacing: 6px;
+        if root.icon != "": VerticalLayout {
+            alignment: center;
+            Image {
+                source: Icons.get(root.icon);
+                colorize: root.on ? T.accent : T.text;
+                width: 14px;
+                height: 14px;
+            }
+        }
+        Text {
+            text: root.text;
+            color: root.on ? T.accent : T.text;
+            font-size: 12px;
+            font-weight: 600;
+            vertical-alignment: center;
+        }
+    }
+    chip-touch := TouchArea {
+        mouse-cursor: pointer;
+        clicked => {
+            root.clicked();
+        }
+    }
+}
+
+component Field inherits Rectangle {
+    in property <string> placeholder;
+    in-out property <string> text <=> input.text;
+    callback accepted();
+    height: 34px;
+    border-radius: 10px;
+    background: T.surface2;
+    border-width: 1px;
+    border-color: input.has-focus ? #3C8C70 : T.hairline;
+    if input.text == "": Text {
+        x: 12px;
+        width: parent.width - 24px;
+        height: parent.height;
+        text: root.placeholder;
+        color: T.muted;
+        font-size: 13px;
+        vertical-alignment: center;
+    }
+    input := TextInput {
+        x: 12px;
+        width: parent.width - 24px;
+        height: parent.height;
+        vertical-alignment: center;
+        color: T.text;
+        font-size: 13px;
+        single-line: true;
+        accepted => {
+            root.accepted();
+        }
+    }
+    public function focus-input() {
+        input.focus();
+    }
+}
+
+component GridTileView inherits Rectangle {
+    in property <GridTile> tile;
+    callback clicked();
+    callback menu();
+    callback drag();
+    property <bool> dragging;
+    width: 108px;
+    height: 106px;
+    border-radius: 14px;
+    background: tile-touch.has-hover ? T.surface2 : T.surface;
+    border-width: 1px;
+    border-color: tile-touch.has-hover ? #FFFFFF24 : T.hairline;
+    VerticalLayout {
+        padding: 8px;
+        padding-top: 12px;
+        spacing: 6px;
+        alignment: start;
+        HorizontalLayout {
+            alignment: center;
+            Rectangle {
+                width: 40px;
+                height: 40px;
+                if root.tile.has-icon: Image {
+                    source: root.tile.icon;
+                    width: 36px;
+                    height: 36px;
+                    image-fit: contain;
+                    opacity: root.tile.missing ? 0.45 : 1;
+                }
+                if root.tile.has-swatch: Rectangle {
+                    width: 34px;
+                    height: 34px;
+                    border-radius: 10px;
+                    background: root.tile.swatch;
+                    border-width: 1px;
+                    border-color: #FFFFFF30;
+                }
+                if !root.tile.has-icon && !root.tile.has-swatch: Image {
+                    source: Icons.get(root.tile.glyph);
+                    colorize: root.tile.missing ? T.muted : root.tile.glyph == "globe" ? T.accent : T.text2;
+                    width: 28px;
+                    height: 28px;
+                }
+                if root.tile.pinned: Rectangle {
+                    x: parent.width - 10px;
+                    y: -6px;
+                    width: 18px;
+                    height: 18px;
+                    border-radius: 9px;
+                    background: T.accent-soft;
+                    Image {
+                        source: Icons.pin;
+                        colorize: T.accent;
+                        width: 11px;
+                        height: 11px;
+                    }
+                }
+            }
+        }
+        Text {
+            text: root.tile.title;
+            color: root.tile.missing ? T.muted : T.text;
+            font-size: 11.5px;
+            horizontal-alignment: center;
+            wrap: word-wrap;
+            overflow: elide;
+            max-height: 30px;
+        }
+        if root.tile.badge != "": Text {
+            text: root.tile.badge;
+            color: T.muted;
+            font-size: 10px;
+            horizontal-alignment: center;
+            overflow: elide;
+        }
+    }
+    tile-touch := TouchArea {
+        mouse-cursor: pointer;
+        pointer-event(e) => {
+            if e.kind == PointerEventKind.down && e.button == PointerEventButton.left {
+                root.dragging = false;
+            }
+            if e.kind == PointerEventKind.up && e.button == PointerEventButton.right {
+                root.menu();
+            }
+        }
+        moved => {
+            if self.pressed && !root.dragging && (abs(self.mouse-x - self.pressed-x) > 8px || abs(self.mouse-y - self.pressed-y) > 8px) {
+                root.dragging = true;
+                root.drag();
+            }
+        }
+        clicked => {
+            if !root.dragging {
+                root.clicked();
+            }
+            root.dragging = false;
+        }
+    }
+}
+
+component TileGrid inherits Flickable {
+    in property <[GridTile]> tiles;
+    callback clicked(string);
+    callback menu(string);
+    callback drag(string);
+    property <int> cols: max(1, floor((self.width + 10px) / 118px));
+    vertical-stretch: 1;
+    content-height: Math.ceil(root.tiles.length / root.cols) * 116px;
+    for t[i] in root.tiles: GridTileView {
+        x: Math.mod(i, root.cols) * 118px;
+        y: Math.floor(i / root.cols) * 116px;
+        tile: t;
+        clicked => {
+            root.clicked(t.key);
+        }
+        menu => {
+            root.menu(t.key);
+        }
+        drag => {
+            root.drag(t.key);
+        }
+    }
+}
+
+component EmptyState inherits VerticalLayout {
+    in property <string> icon;
+    in property <string> title;
+    in property <string> text;
+    vertical-stretch: 1;
+    alignment: center;
+    spacing: 8px;
+    HorizontalLayout {
+        alignment: center;
+        Image {
+            source: Icons.get(root.icon);
+            colorize: T.muted;
+            width: 30px;
+            height: 30px;
+        }
+    }
+    Text {
+        text: root.title;
+        color: T.text;
+        font-size: 14px;
+        font-weight: 600;
+        horizontal-alignment: center;
+    }
+    Text {
+        text: root.text;
+        color: T.muted;
+        font-size: 12px;
+        horizontal-alignment: center;
+        wrap: word-wrap;
+    }
+}
+
+export component Island inherits Window {
+    title: "Ventude";
+    background: transparent;
+    default-font-family: "Segoe UI Variable Text";
+    default-font-size: 13px;
+
+    // pílula
+    in property <string> time;
+    in property <string> date;
+    in property <bool> show-date: true;
+    in property <[RingData]> rings;
+    // comportamento (Ajustes)
+    in-out property <bool> expanded;
+    /// Modo Controles (Win + A): a ilha abre estreita só com as teclas rápidas.
+    in-out property <bool> controls;
+    in property <[QuickTile]> quick-tiles;
+    callback quick(string);
+    callback controls-link(string);
+    // Aberta pelo atalho ou pela bandeja: não fecha ao tirar o mouse, só com Esc ou clique fora.
+    in-out property <bool> pinned;
+    callback closed();
+    public function open-pinned() {
+        root.pinned = true;
+        if !root.expanded {
+            root.expanded = true;
+            root.opened();
+        }
+        keys.focus();
+    }
+    // Abre o painel já numa página (clique na data, no clima ou nos anéis da pílula).
+    function open-at(page: string) {
+        root.controls = false;
+        if root.tab != page {
+            root.tab = page;
+            root.tab-changed(page);
+        }
+        if !root.expanded {
+            root.expanded = true;
+            root.opened();
+        }
+    }
+
+    public function close-panel() {
+        root.pinned = false;
+        if root.expanded {
+            root.expanded = false;
+            root.closed();
+        }
+    }
+    in property <bool> hover-open: true;
+    in property <duration> hover-delay: 0ms;
+    in property <duration> collapse-delay: 500ms;
+    in property <duration> anim: 260ms;
+    // painel
+    in property <[TabData]> tabs;
+    in-out property <string> tab: "home";
+    in property <string> greeting;
+    in property <string> long-date;
+    in property <[DayData]> week;
+    in property <EventData> next-event;
+    in property <bool> has-event;
+    in property <[EventData]> agenda;
+    in property <[TaskData]> tasks;
+    in property <int> pending;
+    in property <[LimitData]> limits;
+    in property <string> limits-status;
+    // mídia, clima, métricas e avisos
+    in property <MediaData> media;
+    in property <WeatherData> weather;
+    in property <bool> pill-weather: true;
+    in property <[DayWeather]> weather-days;
+    in property <[HourWeather]> weather-hours;
+    in property <[string]> pill-metrics;
+    in property <[MetricData]> metrics;
+    in property <[RowData]> top-cpu;
+    in property <[RowData]> top-ram;
+    in property <string> toast;
+    in property <string> toast-icon: "spark";
+    /// Timer/Pomodoro rodando: "Foco 12:34" na pílula (vazio = nenhum).
+    in property <string> countdown;
+    in property <bool> countdown-paused;
+    callback countdown-clicked();
+    // som
+    in property <float> master;
+    in property <bool> master-muted;
+    in property <bool> has-master;
+    in property <float> mic;
+    in property <bool> mic-muted;
+    in property <bool> has-mic;
+    in property <[DeviceData]> outputs;
+    in property <[DeviceData]> inputs;
+    in property <[AppVolume]> apps;
+    // controles
+    in property <bool> night-light;
+    in property <bool> caffeine;
+    // mercado e notícias
+    in property <[RowData]> quotes;
+    in property <[RowData]> news;
+    in property <string> feed-status;
+
+    callback opened();
+    callback toggle-task(int);
+    callback refresh-limits();
+    callback quit();
+    callback media-command(string);
+    callback seek(float);
+    callback tab-changed(string);
+    callback set-master(float);
+    callback toggle-master-mute();
+    callback set-mic(float);
+    callback toggle-mic-mute();
+    callback set-default-device(string);
+    callback set-app-volume(string, float);
+    callback toggle-app-mute(string, bool);
+    callback toggle-night-light();
+    callback toggle-caffeine();
+    callback lock();
+    callback open-link(string);
+    callback refresh-weather();
+    // Atalhos e Estante
+    in property <[GridTile]> shortcuts;
+    in property <string> shortcuts-subtitle;
+    in-out property <string> shortcuts-status;
+    in-out property <bool> site-form;
+    callback shortcut-add(string);
+    callback site-add(string, string);
+    callback want-keyboard();
+    in property <[GridTile]> shelf;
+    in property <string> shelf-subtitle;
+    in-out property <string> shelf-status;
+    in property <string> shelf-filter: "all";
+    in property <string> shelf-empty-title: "Estante vazia";
+    callback shelf-set-filter(string);
+    callback shelf-paste();
+    callback shelf-clear();
+    callback tile-clicked(string, string);
+    callback tile-menu(string, string);
+    callback tile-drag(string, string);
+    // Arrastando algo por cima da ilha: as zonas ("shelf", "shortcuts", "launcher") e a escolhida.
+    in property <[string]> drop-zones;
+    in property <string> drop-zone;
+    in-out property <bool> dropping;
+    in property <int> shelf-count;
+    // Central de Energia (botão no topo do painel); com selo quando há atualização esperando.
+    in property <bool> power-pending;
+    // Com o Shell (Doca no lugar da barra), a Energia fica no Lançador.
+    in property <bool> shell-on;
+    callback open-controls-panel();
+    // Ctrl + 1..9: a aba de mesmo número.
+    callback tab-key(string) -> bool;
+    property <length> ind-x;
+    property <length> ind-w;
+    in property <bool> volume-flash;
+    callback pill-wheel(int);
+    callback power-menu();
+    // Microfone e câmera em uso por algum app (ponto laranja e verde na pílula).
+    in property <bool> mic-live;
+    in property <bool> cam-live;
+    callback privacy-mic();
+    in-out property <string> renaming;
+    in-out property <string> rename-text;
+    callback renamed(string, string);
+    // Cartão do QR Code (por cima do painel; Esc fecha).
+    in-out property <bool> qr-open;
+    in property <image> qr-image;
+    in property <string> qr-text;
+    callback qr-copy();
+    public function drop-open(tab: string) {
+        if tab != "" {
+            root.tab = tab;
+        }
+        if !root.expanded {
+            root.expanded = true;
+            root.opened();
+        }
+    }
+
+    property <bool> hovering: hover.has-hover;
+
+    // Passar o mouse abre (depois do atraso); sair fecha (depois do "fechar após").
+    Timer {
+        interval: max(1ms, root.hover-delay);
+        running: root.hovering && !root.expanded && root.hover-open;
+        triggered => {
+            root.expanded = true;
+            root.opened();
+        }
+    }
+
+    Timer {
+        interval: max(1ms, root.collapse-delay);
+        running: !root.hovering && root.expanded && !root.pinned && !root.dropping;
+        triggered => {
+            root.expanded = false;
+            root.closed();
+        }
+    }
+
+    // Esc fecha a ilha aberta pelo atalho.
+    keys := FocusScope {
+        width: 0px;
+        height: 0px;
+        key-pressed(event) => {
+            if event.modifiers.control && root.expanded && !root.controls && root.tab-key(event.text) {
+                return accept;
+            }
+            if event.text == Key.Escape {
+                if root.qr-open {
+                    root.qr-open = false;
+                } else if root.renaming != "" {
+                    root.renaming = "";
+                } else if root.site-form {
+                    root.site-form = false;
+                } else {
+                    root.close-panel();
+                }
+                return accept;
+            }
+            reject
+        }
+    }
+
+    island := Rectangle {
+        width: root.expanded ? (root.controls ? 480px : 860px) : max(110px, pill.preferred-width);
+        height: root.expanded ? (root.controls ? 246px : 568px) : 38px;
+        x: (root.width - self.width) / 2;
+        y: 6px;
+        border-radius: root.expanded ? 26px : 19px;
+        background: T.ink;
+        border-width: 1px;
+        border-color: root.expanded ? T.glass : T.hairline;
+        clip: true;
+        drop-shadow-blur: root.expanded ? 26px : 0px;
+        drop-shadow-offset-y: root.expanded ? 8px : 0px;
+        drop-shadow-color: root.expanded ? #00000090 : transparent;
+        // Abre com mola (passa um tiquinho e assenta) e recolhe direto, como no Ventude 3.
+        animate width, height, border-radius, drop-shadow-blur {
+            duration: root.anim;
+            easing: root.expanded ? cubic-bezier(0.3, 1.36, 0.55, 1.0) : cubic-bezier(0.05, 0.7, 0.1, 1.0);
+        }
+        // brilho "aurora" bem fraco no alto da ilha aberta
+        Rectangle {
+            x: (parent.width - self.width) / 2;
+            y: -380px;
+            width: 560px;
+            height: 560px;
+            background: @radial-gradient(circle, #5EE6C11C 0%, #42B8F60B 32%, #42B8F600 58%);
+            opacity: root.expanded ? 1 : 0;
+            animate opacity { duration: root.anim; }
+        }
+
+        hover := TouchArea {
+            clicked => {
+                if !root.expanded {
+                    root.expanded = true;
+                    root.opened();
+                }
+            }
+            // Clique do meio: toca/pausa a música.
+            pointer-event(e) => {
+                if !root.expanded && e.button == PointerEventButton.middle && e.kind == PointerEventKind.up {
+                    root.media-command("play_pause");
+                }
+            }
+            // Roda do mouse na pílula: volume (a barra aparece dentro dela); com Shift, troca de faixa.
+            scroll-event(e) => {
+                if root.expanded {
+                    return reject;
+                }
+                root.pill-wheel(e.delta-y > 0 ? 1 : e.delta-y < 0 ? -1 : 0);
+                accept
+            }
+
+            pill := HorizontalLayout {
+                padding-left: 15px;
+                padding-right: 13px;
+                spacing: 10px;
+                height: 38px;
+                y: 0;
+                alignment: center;
+                opacity: root.expanded ? 0 : 1;
+                animate opacity { duration: root.anim / 2; }
+
+                // Volume mudando pela roda: barra no lugar do conteúdo por 1,2 s.
+                if root.volume-flash: HorizontalLayout {
+                    spacing: 9px;
+                    VerticalLayout {
+                        alignment: center;
+                        Image {
+                            source: root.master-muted ? Icons.volume-x : Icons.volume;
+                            colorize: T.text;
+                            width: 15px;
+                            height: 15px;
+                        }
+                    }
+                    VerticalLayout {
+                        alignment: center;
+                        Rectangle {
+                            width: 120px;
+                            height: 5px;
+                            border-radius: 2.5px;
+                            background: T.surface3;
+                            Rectangle {
+                                x: 0;
+                                width: parent.width * (root.master-muted ? 0 : root.master);
+                                height: parent.height;
+                                border-radius: 2.5px;
+                                background: T.accent;
+                                animate width { duration: 90ms; }
+                            }
+                        }
+                    }
+                    Text {
+                        text: root.master-muted ? "Mudo" : Math.round(root.master * 100) + "%";
+                        color: T.text;
+                        font-size: 12px;
+                        font-weight: 600;
+                        vertical-alignment: center;
+                    }
+                }
+                if root.toast != "" && !root.volume-flash: HorizontalLayout {
+                    spacing: 8px;
+                    Image {
+                        source: Icons.get(root.toast-icon);
+                        colorize: T.accent;
+                        width: 15px;
+                        height: 15px;
+                        y: (38px - self.height) / 2;
+                    }
+                    Text {
+                        text: root.toast;
+                        color: T.text;
+                        font-size: 12.5px;
+                        font-weight: 600;
+                        vertical-alignment: center;
+                        overflow: elide;
+                        max-width: 420px;
+                    }
+                }
+                if root.toast == "" && root.media.has && root.media.playing: HorizontalLayout {
+                    spacing: 8px;
+                    if root.media.has-art: Rectangle {
+                        width: 22px;
+                        height: 22px;
+                        y: 8px;
+                        border-radius: 6px;
+                        clip: true;
+                        Image {
+                            source: root.media.art;
+                            width: 100%;
+                            height: 100%;
+                            image-fit: cover;
+                        }
+                    }
+                    if !root.media.has-art: Image {
+                        source: Icons.music;
+                        colorize: T.accent;
+                        width: 15px;
+                        height: 15px;
+                        y: (38px - self.height) / 2;
+                    }
+                    Text {
+                        text: root.media.title;
+                        color: T.text;
+                        font-size: 12.5px;
+                        font-weight: 600;
+                        vertical-alignment: center;
+                        overflow: elide;
+                        max-width: 170px;
+                    }
+                }
+                if root.toast == "" && root.countdown != "": Rectangle {
+                    width: cd-row.preferred-width + 16px;
+                    height: 24px;
+                    y: 7px;
+                    border-radius: 12px;
+                    background: root.countdown-paused ? T.surface3 : T.accent-soft;
+                    cd-row := HorizontalLayout {
+                        padding-left: 8px;
+                        padding-right: 8px;
+                        spacing: 5px;
+                        Image {
+                            source: Icons.get(root.countdown-paused ? "pause" : "clock");
+                            colorize: root.countdown-paused ? T.text2 : T.accent;
+                            width: 13px;
+                            height: 13px;
+                            y: (24px - self.height) / 2;
+                        }
+                        Text {
+                            text: root.countdown;
+                            color: root.countdown-paused ? T.text2 : T.accent;
+                            font-size: 12px;
+                            font-weight: 600;
+                            vertical-alignment: center;
+                        }
+                    }
+                    TouchArea {
+                        clicked => {
+                            root.countdown-clicked();
+                        }
+                    }
+                }
+                if root.toast == "" && (root.mic-live || root.cam-live): HorizontalLayout {
+                    spacing: 4px;
+                    if root.mic-live: VerticalLayout {
+                        alignment: center;
+                        Rectangle {
+                            width: 8px;
+                            height: 8px;
+                            border-radius: 4px;
+                            background: root.mic-muted ? T.text2 : #FF9F0A;
+                            TouchArea {
+                                mouse-cursor: pointer;
+                                clicked => {
+                                    root.privacy-mic();
+                                }
+                            }
+                        }
+                    }
+                    if root.cam-live: VerticalLayout {
+                        alignment: center;
+                        Rectangle {
+                            width: 8px;
+                            height: 8px;
+                            border-radius: 4px;
+                            background: #30D158;
+                        }
+                    }
+                }
+                if root.toast == "" && root.shelf-count > 0: HorizontalLayout {
+                    spacing: 4px;
+                    VerticalLayout {
+                        alignment: center;
+                        Image {
+                            source: Icons.inbox;
+                            colorize: T.text2;
+                            width: 13px;
+                            height: 13px;
+                        }
+                    }
+                    Text {
+                        text: root.shelf-count;
+                        color: T.text2;
+                        font-size: 12px;
+                        font-weight: 600;
+                        vertical-alignment: center;
+                    }
+                }
+                if root.toast == "" && root.show-date: Rectangle {
+                    width: date-text.preferred-width;
+                    date-text := Text {
+                        text: root.date;
+                        color: T.text2;
+                        font-size: 12px;
+                        font-weight: 600;
+                        vertical-alignment: center;
+                    }
+                    TouchArea {
+                        clicked => {
+                            root.open-at("agenda");
+                        }
+                    }
+                }
+                if root.toast == "": Text {
+                    text: root.time;
+                    color: T.text;
+                    font-family: "Segoe UI Variable Display";
+                    font-size: 13px;
+                    font-weight: 600;
+                    vertical-alignment: center;
+                }
+                for metric in root.pill-metrics: Text {
+                    visible: root.toast == "";
+                    width: root.toast == "" ? self.preferred-width : 0px;
+                    text: metric;
+                    color: T.text2;
+                    font-size: 12px;
+                    font-weight: 600;
+                    vertical-alignment: center;
+                }
+                if root.toast == "" && root.pill-weather && root.weather.has: Rectangle {
+                    width: wx-row.preferred-width;
+                    wx-row := HorizontalLayout {
+                        spacing: 4px;
+                        Image {
+                            source: Icons.get(root.weather.rain != "" ? "rain" : root.weather.icon);
+                            colorize: root.weather.rain != "" ? T.warn : T.text2;
+                            width: 15px;
+                            height: 15px;
+                            y: (38px - self.height) / 2;
+                        }
+                        Text {
+                            text: root.weather.temp;
+                            color: T.text2;
+                            font-size: 12.5px;
+                            font-weight: 600;
+                            vertical-alignment: center;
+                        }
+                    }
+                    TouchArea {
+                        clicked => {
+                            root.open-at("weather");
+                        }
+                    }
+                }
+                for ring in root.rings: Ring {
+                    y: (38px - self.height) / 2;
+                    used: ring.used;
+                    tint: ring.color;
+                    known: ring.known;
+                    TouchArea {
+                        clicked => {
+                            root.open-at("limits");
+                        }
+                    }
+                }
+            }
+
+            controls-panel := VerticalLayout {
+                width: 480px;
+                height: 246px;
+                x: (parent.width - self.width) / 2;
+                y: 0;
+                padding-left: 18px;
+                padding-right: 18px;
+                padding-top: 14px;
+                padding-bottom: 14px;
+                spacing: 12px;
+                opacity: root.expanded && root.controls ? 1 : 0;
+                visible: self.opacity > 0.01;
+                animate opacity {
+                    duration: root.anim / 2;
+                    delay: root.expanded ? root.anim / 3 : 0ms;
+                }
+                HorizontalLayout {
+                    height: 28px;
+                    spacing: 8px;
+                    Text {
+                        text: "Controles";
+                        color: T.text;
+                        font-family: "Segoe UI Variable Display";
+                        font-size: 14px;
+                        font-weight: 600;
+                        vertical-alignment: center;
+                    }
+                    Rectangle {
+                        horizontal-stretch: 1;
+                    }
+                    Text {
+                        text: root.time;
+                        color: T.text2;
+                        font-family: "Segoe UI Variable Display";
+                        font-size: 13px;
+                        font-weight: 600;
+                        vertical-alignment: center;
+                    }
+                    Rectangle {
+                        width: 28px;
+                        border-radius: 8px;
+                        background: close-touch.has-hover ? #FFFFFF12 : transparent;
+                        Image {
+                            source: Icons.chevron-up;
+                            colorize: T.text2;
+                            width: 15px;
+                            height: 15px;
+                        }
+                        close-touch := TouchArea {
+                            clicked => {
+                                root.close-panel();
+                            }
+                        }
+                    }
+                }
+                Rectangle {
+                    height: 140px;
+                    for tile[i] in root.quick-tiles: QuickButton {
+                        width: (parent.width - 24px) / 4;
+                        x: Math.mod(i, 4) * (self.width + 8px);
+                        y: Math.floor(i / 4) * 74px;
+                        tile: tile;
+                        clicked => {
+                            root.quick(tile.key);
+                        }
+                    }
+                }
+                HorizontalLayout {
+                    height: 26px;
+                    spacing: 2px;
+                    LinkButton {
+                        text: "Som ›";
+                        clicked => {
+                            root.controls-link("audio");
+                        }
+                    }
+                    LinkButton {
+                        text: "Em segundo plano ›";
+                        clicked => {
+                            root.controls-link("background");
+                        }
+                    }
+                    Rectangle {
+                        horizontal-stretch: 1;
+                    }
+                    LinkButton {
+                        text: "Notificações ›";
+                        clicked => {
+                            root.controls-link("notifications");
+                        }
+                    }
+                    LinkButton {
+                        text: "Configurações ›";
+                        clicked => {
+                            root.controls-link("windows");
+                        }
+                    }
+                }
+            }
+
+            panel := VerticalLayout {
+                width: 860px;
+                height: 568px;
+                x: (parent.width - self.width) / 2;
+                y: 0;
+                padding: 18px;
+                padding-top: 14px;
+                spacing: 14px;
+                opacity: root.expanded && !root.controls ? 1 : 0;
+                visible: self.opacity > 0.01;
+                animate opacity {
+                    duration: root.anim / 2;
+                    delay: root.expanded ? root.anim / 3 : 0ms;
+                }
+
+                Rectangle {
+                height: 36px;
+                // indicador: a pílula atrás da aba ativa desliza até a nova
+                Rectangle {
+                    x: root.ind-x;
+                    y: 1px;
+                    width: root.ind-w;
+                    height: 34px;
+                    border-radius: 17px;
+                    background: T.surface3;
+                    border-width: 1px;
+                    border-color: T.glass;
+                    visible: root.ind-w > 0;
+                    animate x, width {
+                        duration: 320ms;
+                        easing: cubic-bezier(0.05, 0.7, 0.1, 1.0);
+                    }
+                }
+                HorizontalLayout {
+                    height: 36px;
+                    spacing: 4px;
+                    for g in root.tabs: TabButton {
+                        group: g;
+                        open: root.tab;
+                        place(x, w) => {
+                            root.ind-x = x;
+                            root.ind-w = w;
+                        }
+                        picked(key) => {
+                            if key != root.tab {
+                                root.tab = key;
+                                root.tab-changed(key);
+                            }
+                        }
+                    }
+                    Rectangle { }
+                    RoundButton {
+                        icon: Icons.sliders;
+                        clicked => {
+                            root.open-controls-panel();
+                        }
+                    }
+                    Rectangle {
+                        width: 6px;
+                    }
+                    if !root.shell-on: RoundButton {
+                        icon: root.power-pending ? Icons.power-badge : Icons.power;
+                        clicked => {
+                            root.power-menu();
+                        }
+                    }
+                    Rectangle {
+                        width: 6px;
+                    }
+                    RoundButton {
+                        icon: Icons.chevron-up;
+                        clicked => {
+                            root.close-panel();
+                        }
+                    }
+                }
+                }
+
+                // ---------------- Início
+                if root.tab == "home": VerticalLayout {
+                    spacing: 14px;
+                    HorizontalLayout {
+                        spacing: 16px;
+                        VerticalLayout {
+                            alignment: start;
+                            spacing: 2px;
+                            Text {
+                                text: root.greeting;
+                                color: T.text2;
+                                font-size: 13px;
+                            }
+                            Text {
+                                text: root.time;
+                                color: T.text;
+                                font-family: "Segoe UI Variable Display";
+                                font-size: 54px;
+                                font-weight: 600;
+                            }
+                            Text {
+                                text: root.long-date;
+                                color: T.text2;
+                                font-size: 14px;
+                            }
+                        }
+                        Rectangle { }
+                        HorizontalLayout {
+                            alignment: end;
+                            spacing: 6px;
+                            for d in root.week: Rectangle {
+                                width: 46px;
+                                height: 72px;
+                                y: 14px;
+                                border-radius: 14px;
+                                background: d.today ? T.accent-soft : T.surface;
+                                VerticalLayout {
+                                    alignment: center;
+                                    spacing: 3px;
+                                    Text {
+                                        text: d.letter;
+                                        color: d.today ? T.accent : T.muted;
+                                        font-size: 11px;
+                                        font-weight: 600;
+                                        horizontal-alignment: center;
+                                    }
+                                    Text {
+                                        text: d.day;
+                                        color: d.today ? T.accent : T.text;
+                                        font-size: 17px;
+                                        font-weight: 600;
+                                        horizontal-alignment: center;
+                                    }
+                                    Rectangle {
+                                        height: 5px;
+                                        Rectangle {
+                                            width: 5px;
+                                            height: 5px;
+                                            border-radius: 2.5px;
+                                            background: d.busy ? (d.today ? T.accent : T.text2) : transparent;
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+
+                    HorizontalLayout {
+                        spacing: 12px;
+                        vertical-stretch: 1;
+                        if root.media.has: Card {
+                            horizontal-stretch: 1;
+                            VerticalLayout {
+                                padding: 16px;
+                                spacing: 10px;
+                                HorizontalLayout {
+                                    spacing: 12px;
+                                    Rectangle {
+                                        width: 64px;
+                                        height: 64px;
+                                        border-radius: 12px;
+                                        background: T.surface3;
+                                        clip: true;
+                                        if root.media.has-art: Image {
+                                            source: root.media.art;
+                                            width: 100%;
+                                            height: 100%;
+                                            image-fit: cover;
+                                        }
+                                        if !root.media.has-art: Image {
+                                            source: Icons.music;
+                                            colorize: T.text2;
+                                            width: 26px;
+                                            height: 26px;
+                                        }
+                                    }
+                                    VerticalLayout {
+                                        alignment: center;
+                                        spacing: 2px;
+                                        Text {
+                                            text: root.media.title;
+                                            color: T.text;
+                                            font-size: 15px;
+                                            font-weight: 600;
+                                            overflow: elide;
+                                        }
+                                        Text {
+                                            text: root.media.artist;
+                                            color: T.text2;
+                                            font-size: 12.5px;
+                                            overflow: elide;
+                                        }
+                                        if root.media.lyric != "": Text {
+                                            text: root.media.lyric;
+                                            color: T.accent;
+                                            font-size: 12.5px;
+                                            font-weight: 600;
+                                            overflow: elide;
+                                        }
+                                    }
+                                }
+                                Bar {
+                                    value: root.media.progress;
+                                    enabled: root.media.can-seek;
+                                    changed(v) => {
+                                        root.seek(v);
+                                    }
+                                }
+                                HorizontalLayout {
+                                    Text {
+                                        text: root.media.elapsed;
+                                        color: T.muted;
+                                        font-size: 11px;
+                                    }
+                                    Rectangle { }
+                                    Text {
+                                        text: root.media.total;
+                                        color: T.muted;
+                                        font-size: 11px;
+                                    }
+                                }
+                                HorizontalLayout {
+                                    alignment: center;
+                                    spacing: 10px;
+                                    IconButton {
+                                        icon: Icons.skip-back;
+                                        enabled: root.media.can-prev;
+                                        clicked => {
+                                            root.media-command("previous");
+                                        }
+                                    }
+                                    IconButton {
+                                        icon: root.media.playing ? Icons.pause : Icons.play;
+                                        size: 40px;
+                                        on: true;
+                                        clicked => {
+                                            root.media-command("play_pause");
+                                        }
+                                    }
+                                    IconButton {
+                                        icon: Icons.skip-forward;
+                                        enabled: root.media.can-next;
+                                        clicked => {
+                                            root.media-command("next");
+                                        }
+                                    }
+                                }
+                                Rectangle { }
+                            }
+                        }
+
+                        if !root.media.has: Card {
+                            horizontal-stretch: 1;
+                            VerticalLayout {
+                                padding: 16px;
+                                spacing: 10px;
+                                CardTitle {
+                                    icon: Icons.calendar;
+                                    text: "Próximo compromisso";
+                                }
+                                if root.has-event: VerticalLayout {
+                                    spacing: 3px;
+                                    Text {
+                                        text: root.next-event.title;
+                                        color: T.text;
+                                        font-size: 16px;
+                                        font-weight: 600;
+                                        wrap: word-wrap;
+                                    }
+                                    Text {
+                                        text: root.next-event.when;
+                                        color: root.next-event.today ? T.accent : T.text2;
+                                        font-size: 13px;
+                                    }
+                                }
+                                if !root.has-event: Empty {
+                                    text: "Nada na agenda nos próximos dias.";
+                                }
+                                Rectangle { }
+                            }
+                        }
+
+                        Card {
+                            horizontal-stretch: 1;
+                            VerticalLayout {
+                                padding: 16px;
+                                spacing: 8px;
+                                CardTitle {
+                                    icon: Icons.tasks;
+                                    text: root.pending == 0 ? "Tarefas" : root.pending == 1 ? "1 tarefa pendente" : root.pending + " tarefas pendentes";
+                                }
+                                for t[i] in root.tasks: TaskRow {
+                                    visible: i < 6;
+                                    height: i < 6 ? 32px : 0px;
+                                    task: t;
+                                    toggled => {
+                                        root.toggle-task(t.id);
+                                    }
+                                }
+                                if root.tasks.length == 0: Empty {
+                                    text: "Tudo em dia.";
+                                }
+                                Rectangle { }
+                            }
+                        }
+
+                        Card {
+                            horizontal-stretch: 1;
+                            VerticalLayout {
+                                padding: 16px;
+                                spacing: 12px;
+                                CardTitle {
+                                    icon: Icons.gauge;
+                                    text: "Limites das IAs";
+                                }
+                                for l in root.limits: HorizontalLayout {
+                                    visible: l.first;
+                                    height: l.first ? 34px : 0px;
+                                    spacing: 10px;
+                                    Ring {
+                                        width: 26px;
+                                        stroke: 3.2px;
+                                        y: (parent.height - self.height) / 2;
+                                        used: l.used;
+                                        tint: l.color;
+                                        known: l.known;
+                                    }
+                                    VerticalLayout {
+                                        alignment: center;
+                                        Text {
+                                            text: l.name;
+                                            color: T.text;
+                                            font-size: 13px;
+                                            font-weight: 600;
+                                        }
+                                        Text {
+                                            text: l.label + (l.known ? " · " + round(l.used) + "%" : "");
+                                            color: T.text2;
+                                            font-size: 12px;
+                                            overflow: elide;
+                                        }
+                                    }
+                                }
+                                if root.limits.length == 0: Empty {
+                                    text: root.limits-status;
+                                }
+                                Rectangle { }
+                            }
+                        }
+                    }
+                }
+
+                // ---------------- IAs
+                if root.tab == "limits": Card {
+                    vertical-stretch: 1;
+                    VerticalLayout {
+                        padding: 18px;
+                        spacing: 16px;
+                        HorizontalLayout {
+                            CardTitle {
+                                icon: Icons.gauge;
+                                text: "Limites das IAs";
+                            }
+                            Rectangle { }
+                            Text {
+                                text: root.limits.length > 0 ? root.limits-status : "";
+                                color: T.muted;
+                                font-size: 11.5px;
+                                vertical-alignment: center;
+                            }
+                            RoundButton {
+                                icon: Icons.refresh;
+                                clicked => {
+                                    root.refresh-limits();
+                                }
+                            }
+                        }
+                        Flickable {
+                            vertical-stretch: 1;
+                            content-height: lim.preferred-height;
+                            lim := VerticalLayout {
+                                width: parent.width;
+                                spacing: 12px;
+                                for l in root.limits: VerticalLayout {
+                                    spacing: 8px;
+                                    if l.first: Text {
+                                        text: l.name;
+                                        color: T.text;
+                                        font-size: 15px;
+                                        font-weight: 600;
+                                    }
+                                    LimitBar {
+                                        data: l;
+                                    }
+                                }
+                                if root.limits.length == 0: Empty {
+                                    text: root.limits-status;
+                                }
+                            }
+                        }
+                    }
+                }
+
+                // ---------------- Agenda
+                if root.tab == "agenda": Card {
+                    vertical-stretch: 1;
+                    VerticalLayout {
+                        padding: 18px;
+                        spacing: 10px;
+                        CardTitle {
+                            icon: Icons.calendar;
+                            text: "Próximos 14 dias";
+                        }
+                        for e in root.agenda: Rectangle {
+                            height: 44px;
+                            border-radius: 12px;
+                            background: T.surface2;
+                            HorizontalLayout {
+                                padding-left: 14px;
+                                padding-right: 14px;
+                                spacing: 12px;
+                                Rectangle {
+                                    width: 4px;
+                                    height: 20px;
+                                    y: (parent.height - self.height) / 2;
+                                    border-radius: 2px;
+                                    background: e.today ? T.accent : T.muted;
+                                }
+                                Text {
+                                    text: e.title;
+                                    color: T.text;
+                                    font-size: 13.5px;
+                                    font-weight: 600;
+                                    overflow: elide;
+                                    vertical-alignment: center;
+                                    horizontal-stretch: 1;
+                                }
+                                Text {
+                                    text: e.when;
+                                    color: e.today ? T.accent : T.text2;
+                                    font-size: 12.5px;
+                                    vertical-alignment: center;
+                                }
+                            }
+                        }
+                        if root.agenda.length == 0: Empty {
+                            text: "Nada na agenda nos próximos 14 dias.";
+                        }
+                        Rectangle { }
+                    }
+                }
+
+                // ---------------- Tarefas
+                if root.tab == "tasks": Card {
+                    vertical-stretch: 1;
+                    VerticalLayout {
+                        padding: 18px;
+                        spacing: 4px;
+                        CardTitle {
+                            icon: Icons.tasks;
+                            text: root.pending == 0 ? "Tarefas" : root.pending == 1 ? "1 pendente" : root.pending + " pendentes";
+                        }
+                        Rectangle {
+                            height: 6px;
+                        }
+                        for t in root.tasks: TaskRow {
+                            task: t;
+                            toggled => {
+                                root.toggle-task(t.id);
+                            }
+                        }
+                        if root.tasks.length == 0: Empty {
+                            text: "Nenhuma tarefa por aqui.";
+                        }
+                        Rectangle { }
+                    }
+                }
+
+                // ---------------- Clima
+                if root.tab == "weather": Card {
+                    vertical-stretch: 1;
+                    VerticalLayout {
+                        padding: 18px;
+                        spacing: 14px;
+                        HorizontalLayout {
+                            CardTitle {
+                                icon: Icons.get(root.weather.has ? root.weather.icon : "cloud");
+                                text: root.weather.has ? root.weather.place : "Clima";
+                            }
+                            Rectangle { }
+                            RoundButton {
+                                icon: Icons.refresh;
+                                clicked => {
+                                    root.refresh-weather();
+                                }
+                            }
+                        }
+                        if !root.weather.has: Empty {
+                            text: "Lendo a previsão do tempo…";
+                        }
+                        if root.weather.has: HorizontalLayout {
+                            spacing: 18px;
+                            Image {
+                                source: Icons.get(root.weather.icon);
+                                colorize: T.text;
+                                width: 54px;
+                                height: 54px;
+                                y: (parent.height - self.height) / 2;
+                            }
+                            Text {
+                                text: root.weather.temp;
+                                color: T.text;
+                                font-family: "Segoe UI Variable Display";
+                                font-size: 46px;
+                                font-weight: 600;
+                                vertical-alignment: center;
+                            }
+                            VerticalLayout {
+                                alignment: center;
+                                spacing: 3px;
+                                horizontal-stretch: 1;
+                                Text {
+                                    text: root.weather.description;
+                                    color: T.text;
+                                    font-size: 15px;
+                                    font-weight: 600;
+                                }
+                                Text {
+                                    text: root.weather.details;
+                                    color: T.text2;
+                                    font-size: 12.5px;
+                                }
+                                if root.weather.rain != "": Text {
+                                    text: root.weather.rain;
+                                    color: T.warn;
+                                    font-size: 12.5px;
+                                    font-weight: 600;
+                                }
+                            }
+                        }
+                        if root.weather.has: HorizontalLayout {
+                            spacing: 6px;
+                            for h in root.weather-hours: Rectangle {
+                                height: 86px;
+                                border-radius: 12px;
+                                background: T.surface2;
+                                VerticalLayout {
+                                    alignment: center;
+                                    spacing: 4px;
+                                    Text {
+                                        text: h.time;
+                                        color: T.muted;
+                                        font-size: 11px;
+                                        horizontal-alignment: center;
+                                    }
+                                    HorizontalLayout {
+                                        alignment: center;
+                                        Image {
+                                            source: Icons.get(h.icon);
+                                            colorize: T.text2;
+                                            width: 18px;
+                                            height: 18px;
+                                        }
+                                    }
+                                    Text {
+                                        text: h.temp;
+                                        color: T.text;
+                                        font-size: 13px;
+                                        font-weight: 600;
+                                        horizontal-alignment: center;
+                                    }
+                                    Text {
+                                        text: h.rain;
+                                        color: T.accent;
+                                        font-size: 10.5px;
+                                        horizontal-alignment: center;
+                                    }
+                                }
+                            }
+                        }
+                        if root.weather.has: HorizontalLayout {
+                            spacing: 6px;
+                            vertical-stretch: 1;
+                            for d in root.weather-days: Rectangle {
+                                border-radius: 14px;
+                                background: T.surface2;
+                                VerticalLayout {
+                                    alignment: center;
+                                    spacing: 6px;
+                                    Text {
+                                        text: d.name;
+                                        color: T.text2;
+                                        font-size: 12px;
+                                        font-weight: 600;
+                                        horizontal-alignment: center;
+                                    }
+                                    HorizontalLayout {
+                                        alignment: center;
+                                        Image {
+                                            source: Icons.get(d.icon);
+                                            colorize: T.text;
+                                            width: 24px;
+                                            height: 24px;
+                                        }
+                                    }
+                                    Text {
+                                        text: d.max + " / " + d.min;
+                                        color: T.text;
+                                        font-size: 13px;
+                                        font-weight: 600;
+                                        horizontal-alignment: center;
+                                    }
+                                    Text {
+                                        text: d.rain;
+                                        color: T.accent;
+                                        font-size: 11px;
+                                        horizontal-alignment: center;
+                                    }
+                                }
+                            }
+                        }
+                        if !root.weather.has: Rectangle { }
+                    }
+                }
+
+                // ---------------- Sistema
+                if root.tab == "hardware": HorizontalLayout {
+                    spacing: 12px;
+                    vertical-stretch: 1;
+                    Card {
+                        horizontal-stretch: 2;
+                        VerticalLayout {
+                            padding: 16px;
+                            spacing: 10px;
+                            CardTitle {
+                                icon: Icons.cpu;
+                                text: "Sistema";
+                            }
+                            GridLayout {
+                                spacing: 8px;
+                                for m[i] in root.metrics: MetricCard {
+                                    m: m;
+                                    row: i / 2;
+                                    col: mod(i, 2);
+                                    height: 96px;
+                                }
+                            }
+                            if root.metrics.length == 0: Empty {
+                                text: "Lendo o hardware…";
+                            }
+                            Rectangle { }
+                            HorizontalLayout {
+                                spacing: 8px;
+                                Toggle {
+                                    icon: Icons.night;
+                                    text: "Luz noturna";
+                                    on: root.night-light;
+                                    clicked => {
+                                        root.toggle-night-light();
+                                    }
+                                }
+                                Toggle {
+                                    icon: Icons.coffee;
+                                    text: "Manter acordado";
+                                    on: root.caffeine;
+                                    clicked => {
+                                        root.toggle-caffeine();
+                                    }
+                                }
+                                Toggle {
+                                    icon: Icons.lock;
+                                    text: "Bloquear";
+                                    clicked => {
+                                        root.lock();
+                                    }
+                                }
+                            }
+                        }
+                    }
+                    VerticalLayout {
+                        horizontal-stretch: 1;
+                        spacing: 12px;
+                        Card {
+                            vertical-stretch: 1;
+                            VerticalLayout {
+                                padding: 16px;
+                                spacing: 8px;
+                                CardTitle {
+                                    icon: Icons.activity;
+                                    text: "Mais usam a CPU";
+                                }
+                                for r in root.top-cpu: ListRow {
+                                    item: r;
+                                    height: 34px;
+                                }
+                                CardTitle {
+                                    icon: Icons.memory;
+                                    text: "Mais usam a RAM";
+                                }
+                                for r in root.top-ram: ListRow {
+                                    item: r;
+                                    height: 34px;
+                                }
+                                Rectangle { }
+                            }
+                        }
+                    }
+                }
+
+                // ---------------- Som
+                if root.tab == "audio": HorizontalLayout {
+                    spacing: 12px;
+                    vertical-stretch: 1;
+                    Card {
+                        horizontal-stretch: 1;
+                        VerticalLayout {
+                            padding: 16px;
+                            spacing: 8px;
+                            CardTitle {
+                                icon: Icons.volume;
+                                text: "Saída";
+                            }
+                            Flickable {
+                                vertical-stretch: 1;
+                                content-height: devices.preferred-height;
+                                devices := VerticalLayout {
+                                    width: parent.width;
+                                    spacing: 8px;
+                                    HorizontalLayout {
+                                        spacing: 10px;
+                                        IconButton {
+                                            icon: root.master-muted ? Icons.volume-x : Icons.volume;
+                                            enabled: root.has-master;
+                                            clicked => {
+                                                root.toggle-master-mute();
+                                            }
+                                        }
+                                        Bar {
+                                            y: (parent.height - self.height) / 2;
+                                            value: root.master;
+                                            enabled: root.has-master;
+                                            changed(v) => {
+                                                root.set-master(v);
+                                            }
+                                        }
+                                        Text {
+                                            text: round(root.master * 100) + "%";
+                                            color: T.text2;
+                                            font-size: 12.5px;
+                                            width: 38px;
+                                            vertical-alignment: center;
+                                        }
+                                    }
+                                    for d in root.outputs: Rectangle {
+                                        height: 34px;
+                                        border-radius: 12px;
+                                        background: d.default ? T.accent-soft : dt.has-hover ? T.surface3 : T.surface2;
+                                        HorizontalLayout {
+                                            padding-left: 12px;
+                                            padding-right: 12px;
+                                            spacing: 9px;
+                                            Image {
+                                                source: Icons.get(d.icon);
+                                                colorize: d.default ? T.accent : T.text2;
+                                                width: 15px;
+                                                height: 15px;
+                                                y: (parent.height - self.height) / 2;
+                                            }
+                                            Text {
+                                                text: d.name;
+                                                color: d.default ? T.accent : T.text;
+                                                font-size: 12.5px;
+                                                overflow: elide;
+                                                vertical-alignment: center;
+                                            }
+                                        }
+                                        dt := TouchArea {
+                                            clicked => {
+                                                root.set-default-device(d.id);
+                                            }
+                                        }
+                                    }
+                                    CardTitle {
+                                        icon: Icons.mic;
+                                        text: "Microfone";
+                                    }
+                                    HorizontalLayout {
+                                        spacing: 10px;
+                                        IconButton {
+                                            icon: root.mic-muted ? Icons.mic-off : Icons.mic;
+                                            enabled: root.has-mic;
+                                            clicked => {
+                                                root.toggle-mic-mute();
+                                            }
+                                        }
+                                        Bar {
+                                            y: (parent.height - self.height) / 2;
+                                            value: root.mic;
+                                            enabled: root.has-mic;
+                                            changed(v) => {
+                                                root.set-mic(v);
+                                            }
+                                        }
+                                        Text {
+                                            text: round(root.mic * 100) + "%";
+                                            color: T.text2;
+                                            font-size: 12.5px;
+                                            width: 38px;
+                                            vertical-alignment: center;
+                                        }
+                                    }
+                                    for d in root.inputs: Rectangle {
+                                        height: 32px;
+                                        border-radius: 12px;
+                                        background: d.default ? T.accent-soft : it.has-hover ? T.surface3 : T.surface2;
+                                        HorizontalLayout {
+                                            padding-left: 12px;
+                                            padding-right: 12px;
+                                            Text {
+                                                text: d.name;
+                                                color: d.default ? T.accent : T.text;
+                                                font-size: 12px;
+                                                overflow: elide;
+                                                vertical-alignment: center;
+                                            }
+                                        }
+                                        it := TouchArea {
+                                            clicked => {
+                                                root.set-default-device(d.id);
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                    Card {
+                        horizontal-stretch: 1;
+                        VerticalLayout {
+                            padding: 16px;
+                            spacing: 8px;
+                            CardTitle {
+                                icon: Icons.sliders;
+                                text: "Volume por app";
+                            }
+                            for a in root.apps: HorizontalLayout {
+                                spacing: 10px;
+                                height: 34px;
+                                IconButton {
+                                    icon: a.muted ? Icons.volume-x : Icons.volume;
+                                    size: 30px;
+                                    y: 2px;
+                                    clicked => {
+                                        root.toggle-app-mute(a.key, !a.muted);
+                                    }
+                                }
+                                Text {
+                                    width: 120px;
+                                    text: a.name;
+                                    color: a.active ? T.text : T.text2;
+                                    font-size: 12.5px;
+                                    overflow: elide;
+                                    vertical-alignment: center;
+                                }
+                                Bar {
+                                    y: (parent.height - self.height) / 2;
+                                    value: a.level;
+                                    changed(v) => {
+                                        root.set-app-volume(a.key, v);
+                                    }
+                                }
+                            }
+                            if root.apps.length == 0: Empty {
+                                text: "Nenhum app tocando som agora.";
+                            }
+                            Rectangle { }
+                        }
+                    }
+                }
+
+                // ---------------- Atalhos
+                if root.tab == "shortcuts": Card {
+                    vertical-stretch: 1;
+                    VerticalLayout {
+                        padding: 18px;
+                        spacing: 10px;
+                        HorizontalLayout {
+                            spacing: 8px;
+                            VerticalLayout {
+                                alignment: center;
+                                horizontal-stretch: 1;
+                                spacing: 3px;
+                                CardTitle {
+                                    icon: Icons.apps;
+                                    text: "Atalhos";
+                                }
+                                Text {
+                                    text: root.shortcuts-subtitle;
+                                    color: T.muted;
+                                    font-size: 11.5px;
+                                    overflow: elide;
+                                }
+                            }
+                            VerticalLayout {
+                                alignment: center;
+                                Chip {
+                                    text: "App";
+                                    icon: "apps";
+                                    clicked => {
+                                        root.shortcut-add("app");
+                                    }
+                                }
+                            }
+                            VerticalLayout {
+                                alignment: center;
+                                Chip {
+                                    text: "Pasta";
+                                    icon: "folder";
+                                    clicked => {
+                                        root.shortcut-add("folder");
+                                    }
+                                }
+                            }
+                            VerticalLayout {
+                                alignment: center;
+                                Chip {
+                                    text: "Site";
+                                    icon: "globe";
+                                    on: root.site-form;
+                                    clicked => {
+                                        root.site-form = !root.site-form;
+                                        if root.site-form {
+                                            root.want-keyboard();
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                        if root.site-form: HorizontalLayout {
+                            spacing: 8px;
+                            url-field := Field {
+                                horizontal-stretch: 2;
+                                placeholder: "Endereço, ex.: github.com";
+                                init => {
+                                    self.focus-input();
+                                }
+                                accepted => {
+                                    root.site-add(self.text, name-field.text);
+                                }
+                            }
+                            name-field := Field {
+                                horizontal-stretch: 1;
+                                placeholder: "Nome (opcional)";
+                                accepted => {
+                                    root.site-add(url-field.text, self.text);
+                                }
+                            }
+                            VerticalLayout {
+                                alignment: center;
+                                Chip {
+                                    text: "Adicionar";
+                                    on: true;
+                                    clicked => {
+                                        root.site-add(url-field.text, name-field.text);
+                                    }
+                                }
+                            }
+                            VerticalLayout {
+                                alignment: center;
+                                IconButton {
+                                    icon: Icons.close;
+                                    size: 30px;
+                                    clicked => {
+                                        root.site-form = false;
+                                    }
+                                }
+                            }
+                        }
+                        if root.renaming != "": HorizontalLayout {
+                            spacing: 8px;
+                            rename-field := Field {
+                                horizontal-stretch: 1;
+                                placeholder: "Novo nome";
+                                text <=> root.rename-text;
+                                accepted => {
+                                    root.renamed(root.renaming, self.text);
+                                }
+                                init => {
+                                    self.focus-input();
+                                }
+                            }
+                            VerticalLayout {
+                                alignment: center;
+                                Chip {
+                                    text: "Salvar";
+                                    on: true;
+                                    clicked => {
+                                        root.renamed(root.renaming, rename-field.text);
+                                    }
+                                }
+                            }
+                            VerticalLayout {
+                                alignment: center;
+                                IconButton {
+                                    icon: Icons.close;
+                                    size: 30px;
+                                    clicked => {
+                                        root.renaming = "";
+                                    }
+                                }
+                            }
+                        }
+                        if root.shortcuts.length == 0: EmptyState {
+                            icon: "apps";
+                            title: "Seus atalhos ficam aqui";
+                            text: "Arraste apps, pastas, arquivos ou links para a ilha (mesmo fechada), ou use os botões acima.";
+                        }
+                        if root.shortcuts.length > 0: TileGrid {
+                            tiles: root.shortcuts;
+                            clicked(key) => {
+                                root.tile-clicked("shortcuts", key);
+                            }
+                            menu(key) => {
+                                root.tile-menu("shortcuts", key);
+                            }
+                            drag(key) => {
+                                root.tile-drag("shortcuts", key);
+                            }
+                        }
+                        if root.shortcuts-status != "": Text {
+                            text: root.shortcuts-status;
+                            color: T.muted;
+                            font-size: 11.5px;
+                        }
+                    }
+                }
+
+                // ---------------- Estante
+                if root.tab == "shelf": Card {
+                    vertical-stretch: 1;
+                    VerticalLayout {
+                        padding: 18px;
+                        spacing: 10px;
+                        HorizontalLayout {
+                            spacing: 8px;
+                            VerticalLayout {
+                                alignment: center;
+                                horizontal-stretch: 1;
+                                spacing: 3px;
+                                CardTitle {
+                                    icon: Icons.inbox;
+                                    text: "Estante";
+                                }
+                                Text {
+                                    text: root.shelf-subtitle;
+                                    color: T.muted;
+                                    font-size: 11.5px;
+                                    overflow: elide;
+                                }
+                            }
+                            for f in [{ key: "all", label: "Tudo" }, { key: "clip", label: "Copiados" }, { key: "pinned", label: "Fixados" }]: VerticalLayout {
+                                alignment: center;
+                                Chip {
+                                    text: f.label;
+                                    on: root.shelf-filter == f.key;
+                                    clicked => {
+                                        root.shelf-set-filter(f.key);
+                                    }
+                                }
+                            }
+                            Rectangle {
+                                width: 6px;
+                            }
+                            VerticalLayout {
+                                alignment: center;
+                                Chip {
+                                    text: "Colar";
+                                    icon: "download";
+                                    clicked => {
+                                        root.shelf-paste();
+                                    }
+                                }
+                            }
+                            VerticalLayout {
+                                alignment: center;
+                                Chip {
+                                    text: "Limpar";
+                                    icon: "trash";
+                                    clicked => {
+                                        root.shelf-clear();
+                                    }
+                                }
+                            }
+                        }
+                        if root.shelf.length == 0: EmptyState {
+                            icon: "inbox";
+                            title: root.shelf-empty-title;
+                            text: "Arraste arquivos, imagens, links ou textos para a ilha e solte em “Guardar na estante”. Com o histórico ligado, o que você copia (Ctrl + C) também aparece aqui.";
+                        }
+                        if root.shelf.length > 0: TileGrid {
+                            tiles: root.shelf;
+                            clicked(key) => {
+                                root.tile-clicked("shelf", key);
+                            }
+                            menu(key) => {
+                                root.tile-menu("shelf", key);
+                            }
+                            drag(key) => {
+                                root.tile-drag("shelf", key);
+                            }
+                        }
+                        if root.shelf-status != "": Text {
+                            text: root.shelf-status;
+                            color: T.muted;
+                            font-size: 11.5px;
+                        }
+                    }
+                }
+
+                // ---------------- Mercado e Notícias
+                if root.tab == "market" || root.tab == "news": Card {
+                    vertical-stretch: 1;
+                    VerticalLayout {
+                        padding: 18px;
+                        spacing: 8px;
+                        HorizontalLayout {
+                            CardTitle {
+                                icon: root.tab == "market" ? Icons.chart : Icons.news;
+                                text: root.tab == "market" ? "Cotações" : "Manchetes";
+                            }
+                            Rectangle { }
+                            Text {
+                                text: root.feed-status;
+                                color: T.muted;
+                                font-size: 11.5px;
+                                vertical-alignment: center;
+                            }
+                        }
+                        Flickable {
+                            vertical-stretch: 1;
+                            content-height: feed.preferred-height;
+                            feed := VerticalLayout {
+                                width: parent.width;
+                                spacing: 6px;
+                                for r in (root.tab == "market" ? root.quotes : root.news): ListRow {
+                                    item: r;
+                                    clicked => {
+                                        if r.link != "" {
+                                            root.open-link(r.link);
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    // Arrastando algo por cima: uma coluna por zona ("Guardar na estante", "Adicionar aos atalhos"...).
+    if root.drop-zones.length > 0 && root.expanded: Rectangle {
+        x: (root.width - 860px) / 2;
+        y: 6px;
+        width: 860px;
+        height: 568px;
+        border-radius: 26px;
+        background: #08090DE8;
+        HorizontalLayout {
+            padding: 22px;
+            spacing: 16px;
+            for z in root.drop-zones: Rectangle {
+                border-radius: 20px;
+                background: root.drop-zone == z ? T.accent-soft : T.surface;
+                border-width: 2px;
+                border-color: root.drop-zone == z ? T.accent : T.hairline;
+                VerticalLayout {
+                    alignment: center;
+                    spacing: 12px;
+                    HorizontalLayout {
+                        alignment: center;
+                        Image {
+                            source: Icons.get(z == "shelf" ? "inbox" : z == "launcher" ? "pin" : "apps");
+                            colorize: root.drop-zone == z ? T.accent : T.text2;
+                            width: 36px;
+                            height: 36px;
+                        }
+                    }
+                    Text {
+                        text: z == "shelf" ? "Guardar na estante" : z == "launcher" ? "Fixar no Iniciar" : "Adicionar aos atalhos";
+                        color: root.drop-zone == z ? T.accent : T.text;
+                        font-size: 16px;
+                        font-weight: 600;
+                        horizontal-alignment: center;
+                    }
+                    Text {
+                        text: z == "shelf" ? "Fica à mão até você arrastar para outro lugar" : z == "launcher" ? "Aparece no Lançador, a um clique" : "Abre com um clique na aba Atalhos";
+                        color: T.muted;
+                        font-size: 12px;
+                        horizontal-alignment: center;
+                    }
+                }
+            }
+        }
+    }
+
+    // QR Code por cima do painel.
+    if root.qr-open && root.expanded: Rectangle {
+        x: (root.width - 860px) / 2;
+        y: 6px;
+        width: 860px;
+        height: 568px;
+        border-radius: 26px;
+        background: #08090DEE;
+        TouchArea {
+            clicked => {
+                root.qr-open = false;
+            }
+        }
+        Rectangle {
+            width: 340px;
+            height: 430px;
+            border-radius: 22px;
+            background: T.surface;
+            border-width: 1px;
+            border-color: T.hairline;
+            TouchArea { }
+            VerticalLayout {
+                padding: 22px;
+                spacing: 12px;
+                Text {
+                    text: "QR Code";
+                    color: T.text;
+                    font-size: 15px;
+                    font-weight: 600;
+                }
+                HorizontalLayout {
+                    alignment: center;
+                    Rectangle {
+                        width: 272px;
+                        height: 272px;
+                        border-radius: 14px;
+                        background: white;
+                        Image {
+                            source: root.qr-image;
+                            width: 256px;
+                            height: 256px;
+                            image-rendering: pixelated;
+                        }
+                    }
+                }
+                Text {
+                    text: root.qr-text;
+                    color: T.text2;
+                    font-size: 12px;
+                    horizontal-alignment: center;
+                    wrap: word-wrap;
+                    overflow: elide;
+                    max-height: 34px;
+                }
+                HorizontalLayout {
+                    alignment: center;
+                    spacing: 8px;
+                    Chip {
+                        text: "Copiar texto";
+                        icon: "copy";
+                        clicked => {
+                            root.qr-copy();
+                        }
+                    }
+                    Chip {
+                        text: "Fechar";
+                        clicked => {
+                            root.qr-open = false;
+                        }
+                    }
+                }
+            }
+        }
+    }
+}

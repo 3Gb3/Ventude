@@ -58,4 +58,4 @@ Root: HKCU; Subkey: "Software\Microsoft\Windows\CurrentVersion\Run"; ValueName: 
 Filename: "{app}\Ventude.exe"; Description: "Abrir o Ventude agora"; Flags: nowait postinstall
 
 [UninstallRun]
-Filename: "{sys}\taskkill.exe"; Parameters: "/F /IM Ventude.exe"; Flags: runhidden; RunOnceId: "FecharVentude"
+Filename: "{sys}\taskkill.exe"; Parameters: "/F /IM Ventude.exe /IM ventude-explorer.exe"; Flags: runhidden; RunOnceId: "FecharVentude"

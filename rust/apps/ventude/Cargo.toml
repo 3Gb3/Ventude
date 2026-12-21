@@ -1,0 +1,52 @@
+[package]
+name = "ventude"
+description = "Ventude em Rust: por enquanto a ilha (pílula e painel com Início, IAs, Agenda e Tarefas)"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+rust-version.workspace = true
+
+[[bin]]
+name = "ventude"
+path = "src/main.rs"
+
+[dependencies]
+ventude-core.workspace = true
+ventude-limits.workspace = true
+ventude-services.workspace = true
+ventude-win.workspace = true
+ventude-surface.workspace = true
+# Sem backend do Slint: quem cria as janelas é o ventude-surface.
+slint = { version = "1.19", default-features = false, features = ["std", "compat-1-2", "renderer-software"] }
+# Ícones SVG: o Slint só liga o SVG pelo backend winit, que aqui não existe; liga direto no núcleo
+# (mesma versão do slint acima).
+i-slint-core = { version = "=1.19.1", features = ["svg", "image-decoders"] }
+chrono.workspace = true
+log.workspace = true
+serde_json.workspace = true
+regex.workspace = true
+# Capa do álbum (PNG/JPEG); a mesma versão que o Slint já traz.
+image = { version = "0.25", default-features = false, features = ["png", "jpeg"] }
+qrcode = { version = "0.14", default-features = false }
+# Buraco negro (Win 3 vezes): desenho com giro e degradês; a mesma versão que o SVG do Slint usa.
+tiny-skia = { version = "0.12", default-features = false, features = ["std", "simd"] }
+
+[target.'cfg(windows)'.dependencies.windows]
+workspace = true
+features = [
+    "Win32_Foundation",
+    "Win32_Security",
+    "Win32_Security_Authentication_Identity",
+    "Win32_Storage_FileSystem",
+    "Win32_System_IO",
+    "Win32_System_LibraryLoader",
+    "Win32_System_Pipes",
+    "Win32_System_Threading",
+    "Win32_UI_Input_KeyboardAndMouse",
+    "Win32_UI_Shell",
+    "Win32_UI_WindowsAndMessaging",
+]
+
+[build-dependencies]
+slint-build.workspace = true
+embed-resource = "3"

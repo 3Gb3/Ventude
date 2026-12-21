@@ -1,10 +1,15 @@
+# Compilação do Ventude (Rust) e do instalador
+/rust/target/
+/dist/
+/build/
+/preview/
+*.rgba
+
+# Restos locais da versão antiga em Python (não fazem mais parte do projeto)
 .venv/
 __pycache__/
-*.py[cod]
+*.pyc
 .pytest_cache/
 .ruff_cache/
-dist/
-build/
 *.egg-info/
-preview/
 src/ventude/_build.py

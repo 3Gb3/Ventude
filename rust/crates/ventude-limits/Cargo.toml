@@ -1,0 +1,21 @@
+[package]
+name = "ventude-limits"
+description = "Limites de uso das IAs (Claude, Codex, Copilot...) sem navegador embutido: o wreq imita o TLS do Chrome onde o Cloudflare exige"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+rust-version.workspace = true
+
+[dependencies]
+serde.workspace = true
+serde_json.workspace = true
+chrono.workspace = true
+regex.workspace = true
+wreq.workspace = true
+wreq-util.workspace = true
+tokio.workspace = true
+log.workspace = true
+rusqlite.workspace = true
+
+[target.'cfg(windows)'.dependencies]
+ventude-win.workspace = true

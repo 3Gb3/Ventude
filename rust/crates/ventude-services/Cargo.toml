@@ -1,0 +1,18 @@
+[package]
+name = "ventude-services"
+description = "Serviços on-line do Ventude: clima, cotações, notícias, letras e atualizações."
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+rust-version.workspace = true
+
+[dependencies]
+ventude-core.workspace = true
+ventude-limits.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+chrono.workspace = true
+regex.workspace = true
+log.workspace = true
+roxmltree = "0.21"
+sha2 = "0.10"

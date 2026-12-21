@@ -1,0 +1,9 @@
+[env]
+# Ver build/boringssl-noasm.cmake. O CMake (e o LLVM, para o bindgen) precisam estar no PATH:
+# rode `.\dev.ps1 build` (acha os do Visual Studio Build Tools) ou ponha-os no PATH.
+CMAKE_TOOLCHAIN_FILE = { value = "build/boringssl-noasm.cmake", relative = true }
+
+# Runtime do C/C++ ligado estático: os .exe não dependem do Visual C++ Redistributable
+# (VCRUNTIME140.dll e MSVCP140.dll não vêm garantidos num Windows limpo).
+[target.x86_64-pc-windows-msvc]
+rustflags = ["-C", "target-feature=+crt-static"]

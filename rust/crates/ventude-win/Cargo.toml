@@ -1,0 +1,68 @@
+[package]
+name = "ventude-win"
+description = "Windows do Ventude: ícones reais, pastas conhecidas, discos, menu de contexto do Explorer, operações de arquivo, DWM"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+rust-version.workspace = true
+
+[dependencies]
+log.workspace = true
+crossbeam-channel.workspace = true
+windows-core.workspace = true
+
+[dependencies.windows]
+workspace = true
+features = [
+    "Win32_System_SystemInformation",
+    "Win32_System_ProcessStatus",
+    "Win32_System_Performance",
+    "Win32_NetworkManagement_Ndis",
+    "Win32_System_Variant",
+    "Storage_Streams",
+    "Media_Ocr",
+    "Graphics_Imaging",
+    "Globalization",
+    "Security_Cryptography",
+    "Devices_Radios",
+    "Win32_NetworkManagement_WiFi",
+    "Networking_Connectivity",
+    "Media_Control",
+    "UI_Notifications",
+    "UI_Notifications_Management",
+    "ApplicationModel",
+    "Foundation_Collections",
+    "Foundation",
+    "Win32_UI_Shell_PropertiesSystem",
+    "Win32_System_WinRT",
+    "Win32_System_Shutdown",
+    "Win32_System_Power",
+    "Win32_Security",
+    "Win32_Media_Audio_Endpoints",
+    "Win32_Media_Audio",
+    "Win32_Devices_FunctionDiscovery",
+    "Wdk_System_Threading",
+    "Win32_Foundation",
+    "Win32_NetworkManagement_IpHelper",
+    "Win32_Networking_WinSock",
+    "Win32_System_Diagnostics_ToolHelp",
+    "Win32_Graphics_Dwm",
+    "Win32_Graphics_Gdi",
+    "Win32_Storage_FileSystem",
+    "Win32_System_Com",
+    "Win32_System_Com_StructuredStorage",
+    "Win32_System_DataExchange",
+    "Win32_System_LibraryLoader",
+    "Win32_System_Memory",
+    "Win32_System_Ole",
+    "Win32_System_Registry",
+    "Win32_System_SystemServices",
+    "Win32_System_Threading",
+    "Win32_UI_Input_KeyboardAndMouse",
+    "Win32_UI_Shell",
+    "Win32_UI_Shell_Common",
+    "Win32_UI_WindowsAndMessaging",
+]
+
+[dev-dependencies]
+ventude-core.workspace = true

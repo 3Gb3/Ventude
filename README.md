@@ -12,7 +12,7 @@ e uma nova barra de tarefas, Menu Iniciar e Pesquisa embaixo.
 [![Última versão](https://img.shields.io/github/v/release/3Gb3/Ventude?label=vers%C3%A3o&color=7c5cff)](https://github.com/3Gb3/Ventude/releases/latest)
 [![Downloads](https://img.shields.io/github/downloads/3Gb3/Ventude/total?label=downloads&color=2ea44f)](https://github.com/3Gb3/Ventude/releases)
 ![Windows 10 | 11](https://img.shields.io/badge/Windows-10%20%7C%2011-0078d4?logo=windows)
-![Python 3.12+](https://img.shields.io/badge/Python-3.12%2B-3776ab?logo=python&logoColor=white)
+![Feito em Rust](https://img.shields.io/badge/feito%20em-Rust-b7410e?logo=rust&logoColor=white)
 [![Licença MIT](https://img.shields.io/badge/licen%C3%A7a-MIT-informational)](LICENSE)
 
 ### [⬇ Baixar o Ventude para Windows](https://github.com/3Gb3/Ventude/releases/latest/download/Ventude-Setup.exe)
@@ -27,17 +27,21 @@ e uma nova barra de tarefas, Menu Iniciar e Pesquisa embaixo.
 
 ---
 
-## Novo no Ventude 3.0
+## Novo no Ventude 4.0: agora em Rust
 
-Cara nova e tudo mais organizado:
+O Ventude foi reescrito do zero em **Rust**, com a interface em [Slint](https://slint.dev). Mesma cara da 3.0, mesmos recursos, os mesmos dados, só que muito mais leve:
 
-- 🎨 **Visual "Brisa"**: grafite azulado com o gradiente do tornadinho (menta → céu) nos botões, interruptores, barras e na aba ativa; um brilho suave no alto da ilha aberta e bordas de vidro.
-- 🗂️ **12 páginas em 8 abas**: Sistema + Áudio, Estante + Atalhos, Agenda + Tarefas e Mercado + Notícias dividem uma aba. A aba ativa mostra os nomes lado a lado e um indicador desliza até ela.
-- 🎛️ **Controles em todo lugar**: Win + A, o botão do cabeçalho da ilha, a ponta direita da Doca e o rodapé do Lançador. Conta-gotas e Texto da tela agora moram nos Controles, ao lado de Cafeína, Foco e Silêncio.
-- ✨ **Animações novas**: a ilha abre com uma mola (passa um tiquinho e assenta), páginas deslizam na curva da casa, anéis e barras de uso crescem até o valor, interruptores e checks dão um "pop".
-- 🌤️ **Ícones novos**: clima em cores, ícones preenchidos na aba ativa, inicial colorida enquanto o ícone de um app carrega e tudo desenhado na densidade da sua tela.
-- ⚙️ **Ajustes com atalhos**: pílulas no topo (Geral, IAs, Abas, Shell, Bloqueio, Sobre) rolam até a seção e acompanham a rolagem.
-- ⚡ **Mais leve**: o fundo da ilha fica em cache, fontes e cores não são recriadas a cada quadro e o relógio do Início para quando a aba está escondida.
+| | 3.0 (Python + Qt) | 4.0 (Rust) |
+|---|---|---|
+| Memória com a ilha aberta | 185 MB ou mais | **~85 MB** (19 MB privados) |
+| Instalado | ~92 MB (pasta `_internal` do PyInstaller) | **~48 MB** (dois `.exe`, sem pasta de bibliotecas) |
+| Abertura | interpretador + Qt | quase instantânea |
+| Busca no PC | 1 thread | todas as threads |
+
+- 🦀 **Um executável só**: ilha, Doca, Lançador, Controles, Ajustes, tela de bloqueio e efeitos num único `Ventude.exe`, com ícones e imagens embutidos. Nada de Python, Qt, WebView2 ou Visual C++ Redistributable.
+- 🗂️ **Explorador de arquivos próprio** (`ventude-explorer.exe`): abas, miniaturas, prévia, menus e confirmações do Ventude no lugar dos do Windows e uma **pasta privativa** cifrada com senha.
+- ✅ **Tudo da 3.0 continua**: visual "Brisa", abas em grupos, Controles em todo lugar, letra sincronizada, pontos de privacidade, Central de Energia, Eco nos outros monitores e os gestos da pílula.
+- 🔄 **Atualiza sozinho a partir da 3.0**: quem já usa o Ventude recebe a 4.0 pelo próprio app. Ajustes, atalhos, agenda, tarefas, Estante e segredos continuam onde estavam (`%APPDATA%\Ventude`).
 
 ## Por que o Ventude?
 
@@ -47,7 +51,7 @@ Quem usa várias IAs no dia a dia vive abrindo abas só para descobrir quanto ai
 - 🏝️ **Dynamic Island no topo** — hora, música, clima, avisos e anéis de uso. Passe o mouse e ela vira um painel completo.
 - 🪟 **Ventude Shell** — substitui a barra de tarefas, o Menu Iniciar e a Pesquisa do Windows por uma Doca flutuante e um Lançador rápido.
 - 🔒 **Privado por padrão** — lê os limites direto das suas contas. Nada passa por servidores de terceiros e os segredos ficam protegidos pelo próprio Windows.
-- ⚡ **Leve e sem configuração** — detecta as IAs instaladas, abre com o Windows e se atualiza sozinho.
+- ⚡ **Leve e sem configuração** — feito em Rust, detecta as IAs instaladas, abre com o Windows e se atualiza sozinho.
 
 ## Instalação
 
@@ -108,12 +112,14 @@ Fechada, a ilha é uma pílula com hora, clima, música e um anel por IA. Aberta
 <details>
 <summary><b>Ver todos os recursos da ilha</b></summary>
 
-- **Na ilha fechada**: clique nos anéis abre as IAs, no clima abre o Clima, na data abre a Agenda. Clique do meio toca/pausa, a roda do mouse muda o volume e Shift + roda troca de faixa.
+- **Na ilha fechada**: clique nos anéis abre as IAs, no clima abre o Clima, na data abre a Agenda. Clique do meio toca/pausa, a roda do mouse muda o volume (a barra aparece dentro da pílula) e Shift + roda troca de faixa.
+- **Central de Energia** no cabeçalho do painel (quando o Shell está desligado): bloquear, suspender, hibernar, reiniciar e desligar, com a cortina "Até logo!".
+- **Eco**: nos outros monitores, uma pílula pequena só com o relógio (Ajustes > Ilha).
 - **Avisos na própria ilha**: limites das IAs, música nova e lembretes da Agenda aparecem por alguns segundos.
 - **Timer e Pomodoro**, com a contagem na ilha e um pulso ao terminar.
-- **Barra de comandos** (Ctrl + K ou começar a digitar): cria tarefas (`t: revisar PR`), compromissos (`a: dentista amanhã 9h-10h`) e timers (`timer 15m`, `pomodoro`).
+- **Barra de comandos** (Ctrl + K no painel ou direto no Lançador): cria tarefas (`t: revisar PR`), compromissos (`a: dentista amanhã 9h-10h`) e timers (`timer 15m`, `pomodoro`).
 - **Conta-gotas** (copia a cor em HEX) e **captura de texto** (OCR do próprio Windows), nos Controles ou digitando `cor` / `ocr`.
-- **Busca universal**: apps (inclusive da Loja), pastas e arquivos. Entende apelidos e abreviações: `lol` acha League of Legends, `vava` o Valorant, `zap` o WhatsApp, `vsc` o Visual Studio Code. `/p nome` busca pastas, `1450 * 5,85` calcula e copia, `qr texto` gera um QR Code.
+- **Busca universal**: apps (inclusive da Loja), pastas e arquivos. Entende apelidos e abreviações: `lol` acha League of Legends, `vava` o Valorant, `zap` o WhatsApp, `vsc` o Visual Studio Code. `/nome` busca pastas, `1450 * 5,85` calcula e copia, `qr texto` gera um QR Code.
 - **Modo Cafeína**: o Windows não apaga a tela nem suspende.
 - **Privacidade**: ponto laranja com o microfone em uso, verde com a câmera, com o nome do app.
 - **Letra sincronizada** da música (lrclib.net) e player do Spotify ou de qualquer player do Windows.
@@ -142,12 +148,27 @@ Fechada, a ilha é uma pílula com hora, clima, música e um anel por IA. Aberta
 | Parte | O que faz |
 |-------|-----------|
 | **Doca flutuante** | Fixados e apps abertos numa cápsula centralizada, com prévias ao vivo das janelas, arrastar para reordenar e **Win + 1..9** para alternar. Na ponta direita: apps em segundo plano, Notificações e Controles. Modos: esquivar janelas, sempre visível ou oculta. |
-| **Lançador (`Win` / `Win + S`)** | Início, Pesquisa instantânea e Todos os apps numa só folha. Escopos: `>` comandos, `@` janelas abertas, `/` projetos e arquivos, `=` calculadora, `?` web, `!` energia. |
+| **Lançador (`Win` / `Win + S`)** | Início, Pesquisa instantânea e Todos os apps numa só folha, mais as páginas Em segundo plano e Notificações. Escopos: `>` Configurações do Windows, `@` sites, `/` pastas, `=` calculadora, `?` web, `!` energia. |
 | **Controles (`Win + A`)** | Rede, Cafeína, microfone, Foco 25, Luz noturna, Silêncio, Conta-gotas e Texto da tela, direto na ilha. Também pela Doca, pelo Lançador e pelo cabeçalho da ilha. |
 | **Energia** | Desligar, reiniciar, suspender e bloquear com a animação "Até logo!" em todas as telas (Esc cancela) e uma saudação ao ligar. |
+| **Tela de bloqueio** | Relógio, clima, música e notificações novas depois de alguns minutos parado. O primeiro toque chama o bloqueio do Windows (senha, PIN ou Hello). |
+| **Notificações** | Avisos do Ventude e as notificações dos outros apps do Windows num lugar só, com Não perturbe. |
+| **Explorador do Ventude** | "Mostrar na pasta" e as pastas abertas pelo Ventude usam o explorador próprio (Ajustes > Ventude Shell desliga). |
 
 > [!TIP]
 > O Shell é opcional e seguro: a barra de tarefas do Windows volta ao desligá-lo, ao fechar o Ventude, em qualquer erro e até depois de um fechamento forçado.
+
+## Explorador de arquivos
+
+O Ventude tem o próprio explorador (`ventude-explorer.exe`, instalado junto), usado pelo "Mostrar na pasta" da busca, da Doca e do Lançador:
+
+- Abas, Início com Acesso rápido, discos e Recentes, lista e grade com as miniaturas reais, painel de prévia (imagem e texto), filtro instantâneo (Ctrl + F) e busca nas subpastas (Enter).
+- **Menus e confirmações do Ventude**: botão direito com barra de ícones, submenus e itens perigosos em vermelho; confirmações próprias para Lixeira, excluir de vez, conflito ao colar (Pular, Manter os dois, Substituir) e tentar como administrador. Copiar, mover e excluir mostram o progresso no próprio explorador. "Mais opções do Windows" (ou Shift + botão direito) abre o menu clássico, com 7-Zip, VS Code e companhia.
+- Arrastar e soltar entre pastas e com outros programas, renomear no lugar (F2) e a pasta atualizando sozinha.
+- **Pasta privativa**: arquivos guardados cifrados (Argon2id + AES-256-GCM, nomes inclusive) que só abrem com a sua senha. Tranca no botão, depois de 5 minutos sem uso e ao fechar a janela.
+
+> [!WARNING]
+> A senha da pasta privativa não tem recuperação: esqueceu, os arquivos lá dentro ficam ilegíveis.
 
 ## Limites das IAs
 
@@ -168,7 +189,7 @@ O Ventude lê os limites direto das contas que você já usa e nunca altera seus
 - **sessionKey do claude.ai**: F12 > Aplicativo (Application) > Cookies > `https://claude.ai` > copie o valor de `sessionKey`.
 - **"Copiar como cURL"** (claude.ai, grok.com, chatgpt.com): F12 > Rede (Network) > atualize a página > botão direito numa requisição para o site > Copiar > **Copiar como cURL**. Funciona com as versões bash, cmd e PowerShell.
 
-Esses valores ficam protegidos pelo Windows (DPAPI): só a sua conta do Windows consegue lê-los. Como o claude.ai e o grok.com ficam atrás do Cloudflare, o Ventude conversa com eles com uma conexão igual à do Chrome (`curl_cffi`).
+Esses valores ficam protegidos pelo Windows (DPAPI): só a sua conta do Windows consegue lê-los. Como o claude.ai e o grok.com ficam atrás do Cloudflare, o Ventude conversa com eles com uma conexão igual à do Chrome (`wreq`), sem abrir navegador nem WebView2.
 
 </details>
 
@@ -178,7 +199,8 @@ Esses valores ficam protegidos pelo Windows (DPAPI): só a sua conta do Windows 
 ## Privacidade e dados
 
 - Nada é enviado para servidores do Ventude: não existem servidores do Ventude.
-- Tudo fica em `%APPDATA%\Ventude` (`ventude.db` com ajustes e segredos protegidos e `ventude.log`, rotativo de 1 MB).
+- Tudo fica em `%APPDATA%\Ventude`: `ventude.db` (SQLite com ajustes, atalhos, agenda, tarefas, cache e segredos protegidos pelo DPAPI), `ventude.log` (rotativo de 1 MB) e a pasta `privado` da pasta privativa.
+- Serviços usados, todos sem conta e sem chave: Open-Meteo (clima), Yahoo Finance (mercado), RSS das fontes de notícias, lrclib.net (letras) e a API de Releases do GitHub (atualização).
 - Para remover, desinstale pelo Windows e apague essa pasta.
 
 ## Atalhos úteis
@@ -196,22 +218,28 @@ Esses valores ficam protegidos pelo Windows (DPAPI): só a sua conta do Windows 
 
 ## Para desenvolvedores
 
-Requer **Python 3.12+** e [uv](https://docs.astral.sh/uv/).
+O Ventude é um workspace Cargo em [`rust/`](rust): o app (`apps/ventude`), o explorador (`apps/ventude-explorer`) e as bibliotecas em `crates/` (núcleo, camada do Windows, limites das IAs, serviços on-line e a plataforma de janelas da ilha). Detalhes em [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
+
+**Requisitos:** Windows 10 ou 11 x64, [Rust estável](https://rustup.rs) (toolchain `msvc`) e o Visual Studio 2022 Build Tools com a carga "Desenvolvimento para desktop com C++" e o componente "Ferramentas Clang do C++ para Windows" (o CMake e o clang que a BoringSSL dos limites das IAs precisa; NASM não é necessário).
 
 ```powershell
 git clone https://github.com/3Gb3/Ventude.git
-cd Ventude
-uv sync
-uv run ventude
+cd Ventude\rust
+.\dev.ps1 run -p ventude                     # a ilha, a Doca e o Lançador
+.\dev.ps1 run -p ventude-explorer            # o explorador
 ```
 
 ```powershell
-uv run ruff check                          # lint
-uv run pytest                              # testes
-uv run python scripts/preview.py preview   # capturas de todas as telas com dados de demonstração
+.\dev.ps1 test --workspace                                     # testes
+.\dev.ps1 clippy --workspace --all-targets -- -D warnings      # lint (o CI exige zero avisos)
+.\dev.ps1 build --release -p ventude -p ventude-explorer       # executáveis em rust\target\release
 ```
 
-Toda alteração na `main` gera uma versão nova automaticamente pelo GitHub Actions. Mais detalhes em [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) e [docs/PACKAGING.md](docs/PACKAGING.md).
+O `dev.ps1` só coloca o CMake e o LLVM do Visual Studio no PATH e chama o `cargo` com os mesmos argumentos.
+
+Para testar sem mexer nos seus dados, aponte o Ventude para pastas de teste: `VENTUDE_HOME` (onde fica o `ventude.db`) e `VENTUDE_USER_HOME` (a pasta pessoal que ele enxerga). `VENTUDE_NO_UPDATE=1` desliga a procura de atualização.
+
+Cada push na `main` testa, compila, gera o instalador e publica uma versão nova pelo GitHub Actions; pull requests rodam os testes e o clippy. Veja [docs/PACKAGING.md](docs/PACKAGING.md).
 
 ## Contribuindo
 

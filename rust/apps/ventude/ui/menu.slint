@@ -1,0 +1,87 @@
+// Menu da bandeja do Ventude: o nosso, no mesmo visual da ilha (no lugar do menu cinza do Windows).
+
+import { T, Icons } from "island.slint";
+
+export struct MenuItem { key: string, label: string, icon: string, danger: bool, separator: bool }
+
+component MenuRow inherits Rectangle {
+    in property <MenuItem> item;
+    callback clicked();
+    height: root.item.separator ? 9px : 34px;
+    border-radius: 9px;
+    background: !root.item.separator && touch.has-hover ? (root.item.danger ? #F57B8322 : T.surface3) : transparent;
+    if root.item.separator: Rectangle {
+        y: 4px;
+        height: 1px;
+        background: T.hairline;
+    }
+    if !root.item.separator: HorizontalLayout {
+        padding-left: 10px;
+        padding-right: 12px;
+        spacing: 10px;
+        Image {
+            source: Icons.get(root.item.icon);
+            colorize: root.item.danger ? T.danger : T.text2;
+            width: 15px;
+            height: 15px;
+            y: (parent.height - self.height) / 2;
+        }
+        Text {
+            text: root.item.label;
+            color: root.item.danger ? T.danger : T.text;
+            font-size: 12.5px;
+            vertical-alignment: center;
+            overflow: elide;
+        }
+    }
+    touch := TouchArea {
+        enabled: !root.item.separator;
+        clicked => {
+            root.clicked();
+        }
+    }
+}
+
+export component TrayMenu inherits Window {
+    in property <[MenuItem]> items;
+    in property <string> header;
+    callback activated(string);
+    background: transparent;
+    no-frame: true;
+    width: 248px;
+    /// Altura que o conteúdo pede (o Rust posiciona a janela com ela).
+    out property <length> wanted-height: card.preferred-height + 20px;
+    height: self.wanted-height;
+    card := Rectangle {
+        x: 10px;
+        y: 10px;
+        width: parent.width - 20px;
+        background: T.surface;
+        border-radius: 14px;
+        border-width: 1px;
+        border-color: T.hairline;
+        drop-shadow-blur: 14px;
+        drop-shadow-offset-y: 4px;
+        drop-shadow-color: #00000080;
+        VerticalLayout {
+            padding: 6px;
+            spacing: 1px;
+            if root.header != "": Text {
+                text: root.header;
+                color: T.muted;
+                font-size: 11.5px;
+                wrap: word-wrap;
+                height: self.preferred-height + 10px;
+                vertical-alignment: center;
+                x: 10px;
+                width: parent.width - 20px;
+            }
+            for item in root.items: MenuRow {
+                item: item;
+                clicked => {
+                    root.activated(item.key);
+                }
+            }
+        }
+    }
+}

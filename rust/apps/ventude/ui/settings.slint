@@ -1,0 +1,427 @@
+// Ajustes do Ventude: seções à esquerda e as opções à direita. As linhas vêm prontas do Rust
+// (tipo, título, explicação e valor); aqui só desenha e devolve o que mudou.
+
+import { T, Icons } from "island.slint";
+
+export struct SettingRow {
+    key: string,
+    /// toggle | choice | text | button | header | note
+    kind: string,
+    title: string,
+    detail: string,
+    on: bool,
+    index: int,
+    options: [string],
+    text: string,
+    danger: bool,
+}
+
+export struct SettingSection { key: string, title: string, icon: string }
+
+component Switch inherits Rectangle {
+    in property <bool> on;
+    callback toggled();
+    width: 40px;
+    height: 22px;
+    border-radius: 11px;
+    background: root.on ? T.brand : T.surface3;
+    Rectangle {
+        width: 16px;
+        height: 16px;
+        border-radius: 8px;
+        x: root.on ? parent.width - self.width - 3px : 3px;
+        animate x { duration: 140ms; easing: ease-out; }
+        background: root.on ? T.accent-text : T.text2;
+    }
+    TouchArea {
+        mouse-cursor: pointer;
+        clicked => {
+            root.toggled();
+        }
+    }
+}
+
+component Segment inherits Rectangle {
+    in property <string> text;
+    in property <bool> active;
+    callback clicked();
+    height: 28px;
+    width: label.preferred-width + 20px;
+    border-radius: 9px;
+    background: root.active ? T.accent-soft : touch.has-hover ? T.surface3 : T.surface2;
+    border-width: 1px;
+    border-color: root.active ? #5EE6C166 : T.hairline;
+    label := Text {
+        text: root.text;
+        color: root.active ? T.accent : T.text2;
+        font-size: 11.5px;
+        font-weight: root.active ? 600 : 400;
+        vertical-alignment: center;
+        horizontal-alignment: center;
+    }
+    touch := TouchArea {
+        mouse-cursor: pointer;
+        clicked => {
+            root.clicked();
+        }
+    }
+}
+
+component RowView inherits VerticalLayout {
+    in property <SettingRow> item;
+    callback toggled(string);
+    callback chose(string, int);
+    callback text-edited(string, string);
+    callback pressed(string);
+    callback secret-saved(string, string);
+
+    if root.item.kind == "header": VerticalLayout {
+        padding-top: 14px;
+        padding-bottom: 4px;
+        Text {
+            text: root.item.title;
+            color: T.text;
+            font-family: "Segoe UI Variable Display";
+            font-size: 15px;
+            font-weight: 600;
+        }
+        if root.item.detail != "": Text {
+            text: root.item.detail;
+            color: T.muted;
+            font-size: 11.5px;
+            wrap: word-wrap;
+        }
+    }
+    if root.item.kind == "note": Text {
+        text: root.item.title;
+        color: T.muted;
+        font-size: 11.5px;
+        wrap: word-wrap;
+    }
+    if root.item.kind != "header" && root.item.kind != "note": Rectangle {
+        border-radius: 12px;
+        background: #FFFFFF07;
+        border-width: 1px;
+        border-color: #FFFFFF0D;
+        VerticalLayout {
+            padding: 12px;
+            padding-left: 14px;
+            spacing: 8px;
+            HorizontalLayout {
+                spacing: 12px;
+                VerticalLayout {
+                    alignment: center;
+                    spacing: 2px;
+                    Text {
+                        text: root.item.title;
+                        color: root.item.danger ? T.danger : T.text;
+                        font-size: 12.5px;
+                        font-weight: 600;
+                        wrap: word-wrap;
+                    }
+                    if root.item.detail != "": Text {
+                        text: root.item.detail;
+                        color: T.muted;
+                        font-size: 11px;
+                        wrap: word-wrap;
+                    }
+                }
+                if root.item.kind == "toggle": VerticalLayout {
+                    alignment: center;
+                    Switch {
+                        on: root.item.on;
+                        toggled => {
+                            root.toggled(root.item.key);
+                        }
+                    }
+                }
+                if root.item.kind == "button": VerticalLayout {
+                    alignment: center;
+                    Rectangle {
+                    width: button-text.preferred-width + 24px;
+                    height: 30px;
+                    border-radius: 9px;
+                    background: button-touch.pressed ? T.halo-press : button-touch.has-hover ? T.surface3 : T.surface2;
+                    border-width: 1px;
+                    border-color: T.hairline;
+                    button-text := Text {
+                        text: root.item.text;
+                        color: root.item.danger ? T.danger : T.text;
+                        font-size: 12px;
+                        font-weight: 600;
+                    }
+                    button-touch := TouchArea {
+                        mouse-cursor: pointer;
+                        clicked => {
+                            root.pressed(root.item.key);
+                        }
+                    }
+                    }
+                }
+            }
+            if root.item.kind == "choice": HorizontalLayout {
+                spacing: 6px;
+                alignment: start;
+                for option[i] in root.item.options: Segment {
+                    text: option;
+                    active: i == root.item.index;
+                    clicked => {
+                        root.chose(root.item.key, i);
+                    }
+                }
+            }
+            if root.item.kind == "text": Rectangle {
+                height: 32px;
+                border-radius: 9px;
+                background: T.surface2;
+                border-width: 1px;
+                border-color: field.has-focus ? #5EE6C188 : T.hairline;
+                field := TextInput {
+                    x: 10px;
+                    width: parent.width - 20px;
+                    height: parent.height;
+                    text: root.item.text;
+                    color: T.text;
+                    font-size: 12px;
+                    vertical-alignment: center;
+                    single-line: true;
+                    edited => {
+                        root.text-edited(root.item.key, self.text);
+                    }
+                }
+            }
+            // Segredo: fica escondido; Enter ou "Salvar" grava (protegido pelo Windows).
+            if root.item.kind == "secret": HorizontalLayout {
+                spacing: 8px;
+                Rectangle {
+                    height: 32px;
+                    border-radius: 9px;
+                    background: T.surface2;
+                    border-width: 1px;
+                    border-color: secret.has-focus ? #5EE6C188 : T.hairline;
+                    secret := TextInput {
+                        x: 10px;
+                        width: parent.width - 20px;
+                        height: parent.height;
+                        input-type: password;
+                        color: T.text;
+                        font-size: 12px;
+                        vertical-alignment: center;
+                        single-line: true;
+                        accepted => {
+                            root.secret-saved(root.item.key, self.text);
+                            self.text = "";
+                        }
+                    }
+                    if secret.text == "": Text {
+                        x: 10px;
+                        text: root.item.text;
+                        color: T.muted;
+                        font-size: 12px;
+                        vertical-alignment: center;
+                    }
+                }
+                Rectangle {
+                    width: save-text.preferred-width + 24px;
+                    height: 32px;
+                    border-radius: 9px;
+                    background: save-touch.has-hover ? T.surface3 : T.surface2;
+                    border-width: 1px;
+                    border-color: T.hairline;
+                    save-text := Text {
+                        text: secret.text == "" ? "Apagar" : "Salvar";
+                        color: T.text;
+                        font-size: 12px;
+                        font-weight: 600;
+                    }
+                    save-touch := TouchArea {
+                        mouse-cursor: pointer;
+                        clicked => {
+                            root.secret-saved(root.item.key, secret.text);
+                            secret.text = "";
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+export component SettingsWindow inherits Window {
+    no-frame: true;
+    background: transparent;
+    title: "Ajustes do Ventude";
+    default-font-family: "Segoe UI Variable Text";
+    width: 860px;
+    height: 640px;
+
+    in property <[SettingSection]> sections;
+    in-out property <string> section;
+    in property <[SettingRow]> rows;
+    in property <string> status;
+
+    callback pick(string);
+    callback toggled(string);
+    callback chose(string, int);
+    callback text-edited(string, string);
+    callback pressed(string);
+    callback secret-saved(string, string);
+    callback dismiss();
+
+    public function scroll-top() {
+        list.content-y = 0;
+    }
+
+    FocusScope {
+        key-pressed(event) => {
+            if event.text == Key.Escape {
+                root.dismiss();
+                return accept;
+            }
+            reject
+        }
+    }
+
+    card := Rectangle {
+        x: 12px;
+        y: 12px;
+        width: parent.width - 24px;
+        height: parent.height - 24px;
+        border-radius: 22px;
+        background: T.ink;
+        border-width: 1px;
+        border-color: T.hairline;
+        drop-shadow-blur: 22px;
+        drop-shadow-offset-y: 6px;
+        drop-shadow-color: #00000088;
+
+        HorizontalLayout {
+            // Seções
+            Rectangle {
+                width: 210px;
+                background: #FFFFFF05;
+                border-top-left-radius: 22px;
+                border-bottom-left-radius: 22px;
+                VerticalLayout {
+                    padding: 14px;
+                    padding-top: 18px;
+                    spacing: 4px;
+                    HorizontalLayout {
+                        spacing: 8px;
+                        padding-left: 6px;
+                        padding-bottom: 12px;
+                        Image {
+                            source: Icons.tornado;
+                            width: 22px;
+                            height: 22px;
+                        }
+                        Text {
+                            text: "Ajustes";
+                            color: T.text;
+                            font-family: "Segoe UI Variable Display";
+                            font-size: 16px;
+                            font-weight: 600;
+                            vertical-alignment: center;
+                        }
+                    }
+                    for s in root.sections: Rectangle {
+                        height: 36px;
+                        border-radius: 10px;
+                        background: s.key == root.section ? T.accent-soft : nav-touch.has-hover ? #FFFFFF0C : transparent;
+                        HorizontalLayout {
+                            padding-left: 10px;
+                            spacing: 10px;
+                            VerticalLayout {
+                                alignment: center;
+                                Image {
+                                    source: Icons.get(s.icon);
+                                    colorize: s.key == root.section ? T.accent : T.text2;
+                                    width: 16px;
+                                    height: 16px;
+                                }
+                            }
+                            Text {
+                                text: s.title;
+                                color: s.key == root.section ? T.accent : T.text;
+                                font-size: 12.5px;
+                                font-weight: s.key == root.section ? 600 : 400;
+                                vertical-alignment: center;
+                            }
+                        }
+                        nav-touch := TouchArea {
+                            mouse-cursor: pointer;
+                            clicked => {
+                                root.pick(s.key);
+                            }
+                        }
+                    }
+                    Rectangle {
+                        vertical-stretch: 1;
+                    }
+                    Text {
+                        text: root.status;
+                        color: T.muted;
+                        font-size: 11px;
+                        wrap: word-wrap;
+                    }
+                }
+            }
+
+            // Opções
+            VerticalLayout {
+                padding-top: 10px;
+                padding-right: 10px;
+                HorizontalLayout {
+                    height: 34px;
+                    alignment: end;
+                    Rectangle {
+                        width: 32px;
+                        height: 32px;
+                        border-radius: 10px;
+                        background: close-touch.has-hover ? #FFFFFF14 : transparent;
+                        Image {
+                            source: Icons.close;
+                            colorize: T.text2;
+                            width: 15px;
+                            height: 15px;
+                        }
+                        close-touch := TouchArea {
+                            mouse-cursor: pointer;
+                            clicked => {
+                                root.dismiss();
+                            }
+                        }
+                    }
+                }
+                list := Flickable {
+                    vertical-stretch: 1;
+                    content-height: rows-col.preferred-height + 24px;
+                    rows-col := VerticalLayout {
+                        padding-left: 20px;
+                        padding-right: 18px;
+                        padding-bottom: 20px;
+                        spacing: 8px;
+                        for r in root.rows: RowView {
+                            item: r;
+                            toggled(k) => {
+                                root.toggled(k);
+                            }
+                            chose(k, i) => {
+                                root.chose(k, i);
+                            }
+                            text-edited(k, t) => {
+                                root.text-edited(k, t);
+                            }
+                            pressed(k) => {
+                                root.pressed(k);
+                            }
+                            secret-saved(k, t) => {
+                                root.secret-saved(k, t);
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
