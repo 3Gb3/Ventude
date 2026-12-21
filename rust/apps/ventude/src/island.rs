@@ -727,6 +727,49 @@ impl App {
         ui.set_pending(pending as i32);
     }
 
+    /// Teste: o Início com dados fictícios (nada da máquina).
+    fn demo_home(&mut self, music: bool) {
+        let Some(ui) = self.ui() else { return };
+        // abrir a ilha recarrega os dados do banco: repõe os fictícios
+        launcher::later(Duration::from_millis(300), move |app| app.demo_home(music));
+        ui.set_greeting("Boa tarde, Ana".into());
+        ui.set_has_event(true);
+        ui.set_next_event(EventData { title: "Dentista".into(), when: "Amanhã · 14:00".into(), today: false });
+        let ias = [("Claude", "Sessão de 5h", 38.0, "claude"), ("Gemini", "Pro", 24.0, "antigravity"), ("Grok", "Semana", 72.0, "grok"), ("Cursor", "Plano", 93.0, "cursor")];
+        let limits: Vec<LimitData> = ias
+            .iter()
+            .map(|(name, label, used, key)| LimitData {
+                name: (*name).into(),
+                label: (*label).into(),
+                used: *used,
+                known: true,
+                detail: SharedString::new(),
+                color: provider_color(key),
+                first: true,
+            })
+            .collect();
+        ui.set_home_limits(model(limits));
+        let tasks = ["Responder e-mails", "Revisar o projeto", "Comprar café", "Pagar a conta de luz", "Ligar para o banco"];
+        ui.set_tasks(model(tasks.iter().enumerate().map(|(i, t)| TaskData { id: -(i as i32) - 1, text: (*t).into(), done: false }).collect()));
+        ui.set_pending(5);
+        if music {
+            ui.set_media(MediaData {
+                has: true,
+                title: "Música de exemplo".into(),
+                artist: "Artista · Álbum".into(),
+                lyric: "♪ um verso de exemplo".into(),
+                playing: true,
+                progress: 0.4,
+                elapsed: "1:36".into(),
+                total: "4:03".into(),
+                can_seek: true,
+                can_prev: true,
+                can_next: true,
+                ..Default::default()
+            });
+        }
+    }
+
     fn toggle_task(&self, id: i32) {
         let Some(store) = self.store.as_ref() else { return };
         let done = self.ui().and_then(|ui| {
@@ -840,6 +883,14 @@ impl App {
             }
         }
         ui.set_rings(model(rings));
+        // No Início cabe só o nome da IA (sem o plano).
+        let home: Vec<LimitData> = rows
+            .iter()
+            .filter(|r| r.first)
+            .take(6)
+            .map(|r| LimitData { name: r.name.split(" · ").next().unwrap_or_default().into(), ..r.clone() })
+            .collect();
+        ui.set_home_limits(model(home));
         ui.set_limits(model(rows));
         let busy = reports.iter().any(|r| self.limits.busy(&r.provider));
         let status = if !self.limits_status.is_empty() {
@@ -1090,6 +1141,7 @@ impl App {
         ui.set_weather(WeatherData {
             has: true,
             place: f.place.as_str().into(),
+            city: f.place.split(',').next().unwrap_or_default().trim().into(),
             temp: deg(f.temp).into(),
             icon: f.icon().into(),
             description: f.description().into(),
@@ -1535,6 +1587,11 @@ impl App {
     /// instalados, aberto e o fixado é consertado ("O caminho não existe mais").
     fn open_saved(&mut self, kind: &str, target: &str, label: &str) -> String {
         let explorer = self.explorer_exe();
+        // "Explorador de Arquivos" na busca, no Iniciar ou nos Atalhos: abre o do Ventude.
+        if explorer.is_some() && command::is_windows_explorer(target, label) {
+            self.open_explorer(None);
+            return format!("Abrindo {label}");
+        }
         let mut result = command::open_target(kind, target, explorer.as_deref());
         let (mut kind, mut target) = (kind.to_string(), target.to_string());
         if result.as_ref().is_err_and(|e| e == command::MISSING) && matches!(kind.as_str(), "app" | "file") {
@@ -1560,6 +1617,18 @@ impl App {
                 format!("Abrindo {label}")
             }
             Err(e) => format!("Não deu para abrir: {e}"),
+        }
+    }
+
+    /// Abre o explorador (o do Ventude; com ele desligado, o do Windows) no Início ou numa pasta.
+    fn open_explorer(&mut self, folder: Option<std::path::PathBuf>) {
+        if test_dir().is_some() {
+            test_action(&format!("explorador {}", if folder.is_some() { "pasta" } else { "inicio" }));
+            return;
+        }
+        let exe = self.explorer_exe().unwrap_or_else(|| command::WINDOWS_EXPLORER.into());
+        if let Err(e) = std::process::Command::new(exe).args(folder).spawn() {
+            self.show_toast("alert", &format!("Não deu para abrir o explorador: {e}"));
         }
     }
 
@@ -1703,6 +1772,28 @@ impl App {
                 let mode: &'static str = if key == "color" { "color" } else { "ocr" };
                 close(self);
                 launcher::later(Duration::from_millis(220), move |app| app.start_tool(mode));
+            }
+            "explorer" => {
+                close(self);
+                self.open_explorer(None);
+            }
+            "settings" => {
+                close(self);
+                self.open_settings();
+            }
+            "search" => {
+                close(self);
+                launcher::later(Duration::from_millis(120), |app| app.open_launcher("", ""));
+            }
+            _ if key.starts_with("folder:") => {
+                close(self);
+                let folder = ventude_win::folders::known_folders().into_iter().find(|k| Some(k.key) == key.strip_prefix("folder:"));
+                self.open_explorer(folder.map(|f| f.path));
+            }
+            _ if key.starts_with("timer:") => {
+                if let Ok(minutes) = key["timer:".len()..].parse::<f64>() {
+                    let _ = self.run_action(Action::Timer(minutes * 60.0));
+                }
             }
             "caffeine" => {
                 self.caffeine_until = None;
@@ -1987,6 +2078,13 @@ pub fn run() -> Result<(), slint::PlatformError> {
         ipc::serve(|payload| on_ui(move |app| app.on_ipc(payload)));
     }
     ui.on_toggle_task(|id| with_app(move |app| app.toggle_task(id)));
+    ui.on_new_task(|text| {
+        with_app(move |app| {
+            if !text.trim().is_empty() {
+                let _ = app.run_action(Action::Task(text.trim().to_string()));
+            }
+        })
+    });
     ui.on_refresh_limits(|| with_app(App::refresh_limits));
     ui.on_tab_changed(|tab| with_app(move |app| app.tab_changed(&tab)));
     ui.on_media_command(|c| with_app(move |app| app.media_command(&c)));
@@ -2041,6 +2139,9 @@ pub fn run() -> Result<(), slint::PlatformError> {
                 }
                 if what.contains("controls") {
                     app.open_controls();
+                }
+                if what.contains("demo") {
+                    app.demo_home(what.contains("music"));
                 }
                 if what.contains("lock") {
                     app.show_lock(false, false);

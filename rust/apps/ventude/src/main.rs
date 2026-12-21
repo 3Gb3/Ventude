@@ -28,10 +28,9 @@ fn main() {
     }
     // Uma ilha só: a segunda execução só traz a primeira para a frente.
     let _instance = unsafe { CreateMutexW(None, true, w!("Local\\VentudeRust")) };
-    if unsafe { GetLastError() } == ERROR_ALREADY_EXISTS {
-        if island::test_dir().is_none() {
-            ipc::send(b"show");
-        }
+    // (o modo de teste roda fora da tela, junto com o Ventude instalado)
+    if unsafe { GetLastError() } == ERROR_ALREADY_EXISTS && island::test_dir().is_none() {
+        ipc::send(b"show");
         return;
     }
     ventude_core::logs::init();
