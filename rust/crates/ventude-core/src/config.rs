@@ -15,7 +15,7 @@ pub const MODULES: &[(&str, &str, &str)] = &[
     ("audio", "Áudio", "volume"),
     ("shortcuts", "Atalhos", "apps"),
     ("shelf", "Estante", "inbox"),
-    ("agenda", "Agenda", "calendar"),
+    ("agenda", "Calendário", "calendar"),
     ("tasks", "Tarefas", "check-square"),
     ("weather", "Clima", "sun"),
     ("market", "Mercado", "chart"),

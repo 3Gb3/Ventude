@@ -89,7 +89,7 @@ Fechada, a ilha é uma pílula com hora, clima, música e um anel por IA. Aberta
 | **IAs** | Cada limite, janela por janela, com % usado, quando renova, mini-gráfico das últimas horas e previsão ("Acaba em ~1h 40min"). |
 | **Sistema · Áudio** | CPU (com os processos que mais usam), GPU NVIDIA, RAM, rede, disco e bateria ao vivo. No Áudio: troca saída e microfone com 1 clique, volume master e mixer por aplicativo. |
 | **Estante · Atalhos** | Guarda arquivos, imagens, links, textos e cores soltos na ilha, além do histórico da área de transferência. Nos Atalhos: apps, pastas, arquivos e sites a um clique (com o Shell ligado, isso mora no Lançador). |
-| **Agenda · Tarefas** | Calendário, compromissos com aviso 10 e 5 minutos antes, e listas rápidas. |
+| **Calendário · Tarefas** | O mês com os dias marcados, compromissos de cada dia (criar e apagar, com aviso 10 e 5 minutos antes) e listas rápidas. |
 | **Clima** | Agora e próximos 7 dias, hora a hora, pelo Open-Meteo. |
 | **Mercado · Notícias** | Ações, índices, moedas e cripto com gráfico do mês; G1, BBC Brasil e Tecnoblog. |
 | **Ajustes** | Tudo salvo na hora, com atalhos para cada seção. Páginas desligadas somem e param de rodar. |
@@ -99,7 +99,7 @@ Fechada, a ilha é uma pílula com hora, clima, música e um anel por IA. Aberta
   <img src="docs/screens/audio.webp" alt="Áudio: saídas, microfone e mixer por aplicativo" width="49%">
 </p>
 <p align="center">
-  <img src="docs/screens/agenda.webp" alt="Agenda" width="32%">
+  <img src="docs/screens/agenda.webp" alt="Calendário" width="32%">
   <img src="docs/screens/clima.webp" alt="Clima" width="32%">
   <img src="docs/screens/mercado.webp" alt="Mercado" width="32%">
 </p>
@@ -112,7 +112,7 @@ Fechada, a ilha é uma pílula com hora, clima, música e um anel por IA. Aberta
 <details>
 <summary><b>Ver todos os recursos da ilha</b></summary>
 
-- **Na ilha fechada**: clique nos anéis abre as IAs, no clima abre o Clima, na data abre a Agenda. Clique do meio toca/pausa, a roda do mouse muda o volume (a barra aparece dentro da pílula) e Shift + roda troca de faixa.
+- **Na ilha fechada**: clique nos anéis abre as IAs, no clima abre o Clima, na data abre o Calendário. Clique do meio toca/pausa, a roda do mouse muda o volume (a barra aparece dentro da pílula) e Shift + roda troca de faixa.
 - **Central de Energia** no cabeçalho do painel (quando o Shell está desligado): bloquear, suspender, hibernar, reiniciar e desligar, com a cortina "Até logo!".
 - **Eco**: nos outros monitores, uma pílula pequena só com o relógio (Ajustes > Ilha).
 - **Avisos na própria ilha**: limites das IAs, música nova e lembretes da Agenda aparecem por alguns segundos.

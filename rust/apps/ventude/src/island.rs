@@ -21,7 +21,7 @@ use crate::host::{Host, HostEvent};
 use crate::ipc;
 use crate::limits::{Event, Job, Limits};
 use crate::{
-    AppVolume, DayData, DayWeather, DeviceData, EventData, HourWeather, Island, LimitData, MediaData, MenuItem, MetricData, RingData, RowData,
+    AppVolume, CalDay, CalEvent, DayData, DayWeather, DeviceData, EventData, HourWeather, Island, LimitData, MediaData, MenuItem, MetricData, RingData, RowData,
     QuickTile, TabData, TaskData, TrayMenu, WeatherData,
 };
 
@@ -45,7 +45,7 @@ const PAGES: &[(&str, &str, &str)] = &[
     ("audio", "Áudio", "volume"),
     ("shortcuts", "Atalhos", "apps"),
     ("shelf", "Estante", "inbox"),
-    ("agenda", "Agenda", "calendar"),
+    ("agenda", "Calendário", "calendar"),
     ("tasks", "Tarefas", "check-square"),
     ("weather", "Clima", "cloud-sun"),
     ("market", "Mercado", "chart"),
@@ -192,6 +192,9 @@ struct App {
     ui: slint::Weak<Island>,
     store: Option<Store>,
     settings: Settings,
+    /// Mês e dia abertos no calendário (None = hoje).
+    cal_month: Option<NaiveDate>,
+    cal_day: Option<NaiveDate>,
     limits: Limits,
     limits_status: String,
     media: Option<Media>,
@@ -294,6 +297,10 @@ fn event_when(day: NaiveDate, when: &str, today: NaiveDate) -> String {
         _ => fmt::long_date(day),
     };
     format!("{label} · {when}")
+}
+
+fn event_data(e: &ventude_core::store::Event, today: NaiveDate) -> EventData {
+    EventData { title: e.title.as_str().into(), when: event_when(e.day, &e.when(), today).into(), today: e.day == today, iso: e.day.to_string().into() }
 }
 
 /// Capa do álbum (PNG/JPEG) reduzida para 160 px.
@@ -696,25 +703,28 @@ impl App {
             .map(|i| {
                 let day = monday + chrono::Duration::days(i);
                 let days = busy.entry((day.year(), day.month())).or_insert_with(|| store.days_with_events(day.year(), day.month()).unwrap_or_default());
-                DayData { letter: fmt::WEEKDAYS_LETTER[i as usize].into(), day: day.day() as i32, today: day == today, busy: days.contains(&day.day()) }
+                DayData { letter: fmt::WEEKDAYS_LETTER[i as usize].into(), day: day.day() as i32, today: day == today, busy: days.contains(&day.day()), iso: day.to_string().into() }
             })
             .collect();
         ui.set_week(model(week));
 
         match store.next_event(None).ok().flatten() {
             Some(e) => {
-                ui.set_next_event(EventData { title: e.title.as_str().into(), when: event_when(e.day, &e.when(), today).into(), today: e.day == today });
+                ui.set_next_event(event_data(&e, today));
                 ui.set_has_event(true);
             }
             None => ui.set_has_event(false),
         }
         let agenda: Vec<EventData> = store
-            .upcoming_events(Some(today), 14)
+            .upcoming_events(Some(today), 30)
             .unwrap_or_default()
-            .into_iter()
-            .map(|e| EventData { title: e.title.as_str().into(), when: event_when(e.day, &e.when(), today).into(), today: e.day == today })
+            .iter()
+            .filter(|e| e.day > today || e.end.or(e.start).is_none_or(|t| t >= Local::now().time()))
+            .take(3)
+            .map(|e| event_data(e, today))
             .collect();
         ui.set_agenda(model(agenda));
+        self.sync_calendar();
 
         let mut items = Vec::new();
         for list in store.lists().unwrap_or_default() {
@@ -727,6 +737,75 @@ impl App {
         ui.set_pending(pending as i32);
     }
 
+    /// O mês aberto (6 semanas, de segunda a domingo) e os compromissos do dia escolhido.
+    fn sync_calendar(&self) {
+        let (Some(ui), Some(store)) = (self.ui(), self.store.as_ref()) else { return };
+        let today = Local::now().date_naive();
+        let selected = self.cal_day.unwrap_or(today);
+        let month = self.cal_month.unwrap_or(selected);
+        let mut busy: HashMap<(i32, u32), Vec<u32>> = HashMap::new();
+        let cells: Vec<CalDay> = fmt::month_grid(month)
+            .into_iter()
+            .map(|day| {
+                let key = (day.year(), day.month());
+                let days = busy.entry(key).or_insert_with(|| store.days_with_events(key.0, key.1).unwrap_or_default());
+                CalDay {
+                    iso: day.to_string().into(),
+                    day: day.day() as i32,
+                    in_month: key == (month.year(), month.month()),
+                    today: day == today,
+                    selected: day == selected,
+                    busy: days.contains(&day.day()),
+                }
+            })
+            .collect();
+        ui.set_cal_title(fmt::month_title(month.year(), month.month()).into());
+        ui.set_cal_days(model(cells));
+        let near = match (selected - today).num_days() {
+            0 => "Hoje · ".to_string(),
+            1 => "Amanhã · ".to_string(),
+            -1 => "Ontem · ".to_string(),
+            _ => String::new(),
+        };
+        ui.set_cal_day_title(fmt::weekday_name(selected).into());
+        ui.set_cal_day_detail(format!("{near}{} de {}", fmt::long_date(selected), selected.year()).into());
+        let events = store.events_on(selected).unwrap_or_default();
+        ui.set_cal_events(model(events.iter().map(|e| CalEvent { id: e.id as i32, title: e.title.as_str().into(), when: e.when().into() }).collect()));
+    }
+
+    fn calendar(&mut self, command: &str) {
+        let today = Local::now().date_naive();
+        let month = self.cal_month.or(self.cal_day).unwrap_or(today);
+        match command {
+            "prev" => self.cal_month = month.checked_sub_months(chrono::Months::new(1)),
+            "next" => self.cal_month = month.checked_add_months(chrono::Months::new(1)),
+            "today" => (self.cal_month, self.cal_day) = (None, None),
+            _ => {
+                if let Some(day) = command.strip_prefix("day:").and_then(|d| d.parse().ok()) {
+                    (self.cal_month, self.cal_day) = (Some(day), Some(day));
+                }
+            }
+        }
+        self.sync_calendar();
+    }
+
+    /// Cria no dia aberto do calendário; devolve o problema para mostrar ("" = criado).
+    fn add_calendar_event(&mut self, title: &str, time: &str) -> String {
+        if title.trim().is_empty() {
+            return String::new();
+        }
+        let Ok((start, end)) = command::parse_times(time) else {
+            return "Horário inválido. Use 14h, 14:30 ou 9-10.".into();
+        };
+        let day = self.cal_day.unwrap_or_else(|| Local::now().date_naive());
+        let saved = self.store.as_ref().map(|s| s.add_event(title, day, start, end));
+        self.load_panel();
+        match saved {
+            Some(Ok(_)) => String::new(),
+            _ => "Não deu para salvar o compromisso.".into(),
+        }
+    }
+
     /// Teste: o Início com dados fictícios (nada da máquina).
     fn demo_home(&mut self, music: bool) {
         let Some(ui) = self.ui() else { return };
@@ -734,7 +813,7 @@ impl App {
         launcher::later(Duration::from_millis(300), move |app| app.demo_home(music));
         ui.set_greeting("Boa tarde, Ana".into());
         ui.set_has_event(true);
-        ui.set_next_event(EventData { title: "Dentista".into(), when: "Amanhã · 14:00".into(), today: false });
+        ui.set_next_event(EventData { title: "Dentista".into(), when: "Amanhã · 14:00".into(), ..Default::default() });
         let ias = [("Claude", "Sessão de 5h", 38.0, "claude"), ("Gemini", "Pro", 24.0, "antigravity"), ("Grok", "Semana", 72.0, "grok"), ("Cursor", "Plano", 93.0, "cursor")];
         let limits: Vec<LimitData> = ias
             .iter()
@@ -1979,6 +2058,8 @@ pub fn run() -> Result<(), slint::PlatformError> {
     let app = App {
         ui: ui.as_weak(),
         store,
+        cal_month: None,
+        cal_day: None,
         settings,
         limits,
         limits_status: String::new(),
@@ -2064,6 +2145,8 @@ pub fn run() -> Result<(), slint::PlatformError> {
 
     ui.on_opened(|| {
         with_app(move |app| {
+            // o calendário sempre reabre em hoje
+            (app.cal_month, app.cal_day) = (None, None);
             app.load_panel();
             if let Some(ui) = app.ui() {
                 ui.set_night_light(ventude_win::nightlight::state().unwrap_or(false));
@@ -2083,6 +2166,16 @@ pub fn run() -> Result<(), slint::PlatformError> {
             if !text.trim().is_empty() {
                 let _ = app.run_action(Action::Task(text.trim().to_string()));
             }
+        })
+    });
+    ui.on_calendar(|command| with_app(move |app| app.calendar(&command)));
+    ui.on_add_event(|title, time| with_app_ret(|app| app.add_calendar_event(&title, &time)).unwrap_or_default().into());
+    ui.on_delete_event(|id| {
+        with_app(move |app| {
+            if let Some(store) = app.store.as_ref() {
+                let _ = store.remove_event(id as i64);
+            }
+            app.load_panel();
         })
     });
     ui.on_refresh_limits(|| with_app(App::refresh_limits));

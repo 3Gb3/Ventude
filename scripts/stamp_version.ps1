@@ -13,5 +13,6 @@ while ($nums.Count -lt 3) { $nums += 0 }
 $major, $minor, $patch = $nums[0], $nums[1], $nums[2]
 $tags = @(git -C $root tag --list "v$major.$minor.*" 2>$null)
 $used = foreach ($t in $tags) { if ($t -match "^v$major\.$minor\.(\d+)$") { [int]$Matches[1] } }
-if ($used) { $patch = [Math]::Max(($used | Measure-Object -Maximum).Maximum + 1, $patch) }
+# $used pode ser 0 (só existe a X.Y.0), que o PowerShell trata como falso: por isso o $null
+if ($null -ne $used) { $patch = [Math]::Max(($used | Measure-Object -Maximum).Maximum + 1, $patch) }
 Write-Output "$major.$minor.$patch"

@@ -3,7 +3,7 @@ resolver = "3"
 members = ["crates/ventude-core", "crates/ventude-win", "crates/ventude-limits", "crates/ventude-surface", "crates/ventude-services", "apps/ventude-explorer", "apps/ventude"]
 
 [workspace.package]
-version = "4.0.0"
+version = "4.1.0"
 edition = "2024"
 license = "MIT"
 rust-version = "1.90"

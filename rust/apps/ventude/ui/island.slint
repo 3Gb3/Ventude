@@ -285,8 +285,11 @@ export global Icons {
 }
 
 export struct RingData { key: string, used: float, color: color, known: bool }
-export struct DayData { letter: string, day: int, today: bool, busy: bool }
-export struct EventData { title: string, when: string, today: bool }
+export struct DayData { letter: string, day: int, today: bool, busy: bool, iso: string }
+export struct EventData { title: string, when: string, today: bool, iso: string }
+// Uma célula do calendário e um compromisso do dia aberto.
+export struct CalDay { iso: string, day: int, in-month: bool, today: bool, selected: bool, busy: bool }
+export struct CalEvent { id: int, title: string, when: string }
 export struct TaskData { id: int, text: string, done: bool }
 export struct LimitData { name: string, label: string, used: float, known: bool, detail: string, color: color, first: bool }
 // Uma aba é um grupo de páginas irmãs (ex.: Agenda + Tarefas); `current` é a última aberta nele.
@@ -1230,6 +1233,16 @@ export component Island inherits Window {
     in property <EventData> next-event;
     in property <bool> has-event;
     in property <[EventData]> agenda;
+    in property <string> cal-title;
+    in property <[CalDay]> cal-days;
+    in property <string> cal-day-title;
+    in property <string> cal-day-detail;
+    in property <[CalEvent]> cal-events;
+    // "prev", "next", "today" ou "day:AAAA-MM-DD"
+    callback calendar(string);
+    // título e horário; devolve o problema ("" = criado)
+    callback add-event(string, string) -> string;
+    callback delete-event(int);
     in property <[TaskData]> tasks;
     in property <int> pending;
     in property <[LimitData]> limits;
@@ -1963,6 +1976,17 @@ export component Island inherits Window {
                                 border-radius: 2px;
                                 background: d.today ? T.accent-text : T.accent;
                             }
+                            if week-touch.has-hover && !d.today: Rectangle {
+                                border-radius: 12px;
+                                background: T.halo;
+                            }
+                            week-touch := TouchArea {
+                                mouse-cursor: pointer;
+                                clicked => {
+                                    root.calendar("day:" + d.iso);
+                                    root.open-at("agenda");
+                                }
+                            }
                         }
                         Rectangle {
                             x: 10px;
@@ -2504,51 +2528,338 @@ export component Island inherits Window {
                 }
 
                 // ---------------- Agenda
-                if root.tab == "agenda": Card {
+                if root.tab == "agenda": Rectangle {
                     vertical-stretch: 1;
-                    VerticalLayout {
-                        padding: 18px;
-                        spacing: 10px;
-                        CardTitle {
-                            icon: Icons.calendar;
-                            text: "Próximos 14 dias";
+
+                    // O mês
+                    Card {
+                        x: 0;
+                        y: 0;
+                        width: 378px;
+                        height: 486px;
+                        clip: true;
+                        Rectangle {
+                            x: -130px;
+                            y: -190px;
+                            width: 400px;
+                            height: 400px;
+                            background: @radial-gradient(circle, #5EE6C124 0%, #42B8F610 36%, #42B8F600 62%);
                         }
-                        for e in root.agenda: Rectangle {
+                        Text {
+                            x: 18px;
+                            y: 12px;
+                            height: 34px;
+                            text: root.cal-title;
+                            color: T.text;
+                            font-size: 17px;
+                            font-weight: 700;
+                            vertical-alignment: center;
+                        }
+                        Pill {
+                            x: parent.width - 86px - self.width;
+                            y: 16px;
+                            text: "Hoje";
+                            clicked => {
+                                root.calendar("today");
+                            }
+                        }
+                        IconButton {
+                            x: parent.width - 80px;
+                            y: 12px;
+                            icon: Icons.chevron-left;
+                            clicked => {
+                                root.calendar("prev");
+                            }
+                        }
+                        IconButton {
+                            x: parent.width - 44px;
+                            y: 12px;
+                            icon: Icons.chevron-right;
+                            clicked => {
+                                root.calendar("next");
+                            }
+                        }
+                        for l[i] in ["SEG", "TER", "QUA", "QUI", "SEX", "SÁB", "DOM"]: Text {
+                            x: 14px + i * 50px;
+                            y: 58px;
+                            width: 50px;
+                            text: l;
+                            color: T.muted;
+                            font-size: 10px;
+                            font-weight: 700;
+                            horizontal-alignment: center;
+                        }
+                        for c[i] in root.cal-days: Rectangle {
+                            x: 14px + mod(i, 7) * 50px;
+                            y: 78px + floor(i / 7) * 44px;
+                            width: 50px;
                             height: 44px;
-                            border-radius: 12px;
-                            background: T.surface2;
-                            HorizontalLayout {
-                                padding-left: 14px;
-                                padding-right: 14px;
-                                spacing: 12px;
+                            Rectangle {
+                                width: 40px;
+                                height: 40px;
+                                border-radius: 13px;
+                                background: c.today ? @linear-gradient(135deg, #5EE6C1 0%, #42B8F6 100%)
+                                    : c.selected ? T.accent-soft
+                                    : cell-touch.has-hover ? T.halo : transparent;
+                                border-width: c.selected ? 1.5px : 0px;
+                                border-color: c.today ? T.text : T.accent;
+                                Text {
+                                    y: c.busy ? 8px : (parent.height - self.height) / 2;
+                                    text: c.day;
+                                    color: c.today ? T.accent-text : !c.in-month ? #6B728080 : mod(i, 7) >= 5 ? T.text2 : T.text;
+                                    font-size: 14px;
+                                    font-weight: c.today || c.selected ? 700 : 500;
+                                }
+                                if c.busy: Rectangle {
+                                    y: 30px;
+                                    width: 5px;
+                                    height: 5px;
+                                    border-radius: 2.5px;
+                                    background: c.today ? T.accent-text : T.accent;
+                                    opacity: c.in-month ? 1 : 0.5;
+                                }
+                            }
+                            cell-touch := TouchArea {
+                                mouse-cursor: pointer;
+                                clicked => {
+                                    root.calendar("day:" + c.iso);
+                                }
+                            }
+                        }
+                        Rectangle {
+                            x: 18px;
+                            y: 352px;
+                            width: parent.width - 36px;
+                            height: 1px;
+                            background: T.hairline;
+                        }
+                        Text {
+                            x: 18px;
+                            y: 363px;
+                            text: "Próximos compromissos";
+                            color: T.text2;
+                            font-size: 11.5px;
+                            font-weight: 600;
+                        }
+                        for e[i] in root.agenda: Rectangle {
+                            visible: i < 3;
+                            x: 10px;
+                            y: 383px + min(i, 2) * 31px;
+                            width: parent.width - 20px;
+                            height: 30px;
+                            border-radius: 9px;
+                            background: next-touch.has-hover ? T.halo : transparent;
+                            Rectangle {
+                                x: 8px;
+                                width: 6px;
+                                height: 6px;
+                                border-radius: 3px;
+                                background: e.today ? T.accent : T.muted;
+                            }
+                            Text {
+                                x: 22px;
+                                width: 190px;
+                                height: parent.height;
+                                text: e.title;
+                                color: T.text;
+                                font-size: 12.5px;
+                                font-weight: 600;
+                                overflow: elide;
+                                vertical-alignment: center;
+                            }
+                            Text {
+                                x: 216px;
+                                width: parent.width - 226px;
+                                height: parent.height;
+                                text: e.when;
+                                color: e.today ? T.accent : T.muted;
+                                font-size: 11px;
+                                overflow: elide;
+                                horizontal-alignment: right;
+                                vertical-alignment: center;
+                            }
+                            next-touch := TouchArea {
+                                mouse-cursor: pointer;
+                                clicked => {
+                                    root.calendar("day:" + e.iso);
+                                }
+                            }
+                        }
+                        if root.agenda.length == 0: Text {
+                            x: 18px;
+                            y: 392px;
+                            text: "Nada marcado nos próximos 30 dias.";
+                            color: T.muted;
+                            font-size: 12px;
+                        }
+                    }
+
+                    // O dia escolhido
+                    day-card := Card {
+                        x: 390px;
+                        y: 0;
+                        width: 434px;
+                        height: 486px;
+                        Text {
+                            x: 20px;
+                            y: 14px;
+                            text: root.cal-day-title;
+                            color: T.text;
+                            font-family: "Segoe UI Variable Display";
+                            font-size: 25px;
+                            font-weight: 700;
+                        }
+                        Text {
+                            x: 20px;
+                            y: 49px;
+                            text: root.cal-day-detail;
+                            color: T.text2;
+                            font-size: 12.5px;
+                        }
+                        Flickable {
+                            x: 14px;
+                            y: 80px;
+                            width: parent.width - 28px;
+                            height: 326px;
+                            content-width: self.width;
+                            content-height: max(self.height, root.cal-events.length * 54px);
+                            for e[i] in root.cal-events: Rectangle {
+                                y: i * 54px;
+                                width: 406px;
+                                height: 48px;
+                                border-radius: 13px;
+                                background: T.surface2;
+                                clip: true;
                                 Rectangle {
+                                    x: 0;
                                     width: 4px;
-                                    height: 20px;
-                                    y: (parent.height - self.height) / 2;
-                                    border-radius: 2px;
-                                    background: e.today ? T.accent : T.muted;
+                                    height: 100%;
+                                    background: @linear-gradient(180deg, #5EE6C1 0%, #42B8F6 100%);
                                 }
                                 Text {
+                                    x: 16px;
+                                    width: 88px;
+                                    height: parent.height;
+                                    text: e.when;
+                                    color: T.accent;
+                                    font-size: 12.5px;
+                                    font-weight: 700;
+                                    vertical-alignment: center;
+                                }
+                                Text {
+                                    x: 110px;
+                                    width: 248px;
+                                    height: parent.height;
                                     text: e.title;
                                     color: T.text;
                                     font-size: 13.5px;
                                     font-weight: 600;
                                     overflow: elide;
                                     vertical-alignment: center;
-                                    horizontal-stretch: 1;
                                 }
-                                Text {
-                                    text: e.when;
-                                    color: e.today ? T.accent : T.text2;
-                                    font-size: 12.5px;
-                                    vertical-alignment: center;
+                                IconButton {
+                                    x: parent.width - 42px;
+                                    icon: Icons.trash;
+                                    clicked => {
+                                        root.delete-event(e.id);
+                                    }
                                 }
                             }
                         }
-                        if root.agenda.length == 0: Empty {
-                            text: "Nada na agenda nos próximos 14 dias.";
+                        if root.cal-events.length == 0: Rectangle {
+                            y: 150px;
+                            height: 130px;
+                            Rectangle {
+                                y: 0;
+                                width: 56px;
+                                height: 56px;
+                                border-radius: 28px;
+                                background: T.accent-soft;
+                                Image {
+                                    source: Icons.calendar;
+                                    colorize: T.accent;
+                                    width: 24px;
+                                    height: 24px;
+                                }
+                            }
+                            Text {
+                                y: 70px;
+                                text: "Dia livre";
+                                color: T.text;
+                                font-size: 14px;
+                                font-weight: 600;
+                            }
+                            Text {
+                                y: 92px;
+                                text: "Escreva abaixo para marcar algo neste dia.";
+                                color: T.muted;
+                                font-size: 12px;
+                            }
                         }
-                        Rectangle { }
+                        property <string> problem;
+                        function submit() {
+                            if event-title.text != "" {
+                                self.problem = root.add-event(event-title.text, event-time.text);
+                                if self.problem == "" {
+                                    event-title.text = "";
+                                    event-time.text = "";
+                                }
+                            }
+                        }
+                        Text {
+                            x: 20px;
+                            y: 412px;
+                            text: day-card.problem;
+                            color: T.warn;
+                            font-size: 11.5px;
+                        }
+                        event-title := Field {
+                            x: 14px;
+                            y: 436px;
+                            width: 200px;
+                            height: 36px;
+                            placeholder: "Novo compromisso";
+                            focused => {
+                                root.want-keyboard();
+                            }
+                            accepted => {
+                                day-card.submit();
+                            }
+                        }
+                        event-time := Field {
+                            x: 222px;
+                            y: 436px;
+                            width: 104px;
+                            height: 36px;
+                            placeholder: "14h ou 9-10";
+                            focused => {
+                                root.want-keyboard();
+                            }
+                            accepted => {
+                                day-card.submit();
+                            }
+                        }
+                        Rectangle {
+                            x: 334px;
+                            y: 436px;
+                            width: 86px;
+                            height: 36px;
+                            border-radius: 11px;
+                            background: @linear-gradient(135deg, #5EE6C1 0%, #42B8F6 100%);
+                            opacity: add-touch.pressed ? 0.75 : add-touch.has-hover ? 0.9 : 1;
+                            Text {
+                                text: "Adicionar";
+                                color: T.accent-text;
+                                font-size: 12.5px;
+                                font-weight: 700;
+                            }
+                            add-touch := TouchArea {
+                                mouse-cursor: pointer;
+                                clicked => {
+                                    day-card.submit();
+                                }
+                            }
+                        }
                     }
                 }
 
