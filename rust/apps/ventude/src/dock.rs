@@ -322,19 +322,7 @@ impl App {
         let families = model::store_families(apps.iter().map(|e| (e.kind.as_str(), e.path.as_str())));
         let resolve = |lnk: &str| ventude_win::shortcut::resolve(lnk);
         let name = |exe: &str| ventude_win::process::app_name(exe);
-        // O nosso explorador agrupa com o Explorador de Arquivos fixado.
-        let windows: Vec<WindowInfo> = self
-            .dock
-            .windows
-            .iter()
-            .map(|w| {
-                if w.exe.to_lowercase().ends_with("ventude-explorer.exe") {
-                    WindowInfo { exe: model::EXPLORER.into(), ..w.clone() }
-                } else {
-                    w.clone()
-                }
-            })
-            .collect();
+        let windows = model::group_own_explorer(&pins, &self.dock.windows, &resolve);
         let items = model::build_items(&pins, &windows, &families, &self.dock.order, &resolve, &name);
         let mut changed = false;
         for item in items.iter().filter(|i| !i.pinned()) {

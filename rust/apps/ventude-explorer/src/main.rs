@@ -1,13 +1,15 @@
 //! Explorador de arquivos do Ventude.
 //!
 //! `ventude-explorer [pasta ou arquivo] [--select arquivo]`: sem argumentos, reabre as abas da
-//! última vez; com um arquivo, abre a pasta dele com o arquivo selecionado.
+//! última vez; com um arquivo, abre a pasta dele com o arquivo selecionado. Com uma janela já
+//! aberta, é ela que atende (numa aba); `--nova-janela` abre outra de propósito.
 
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
 mod app;
 mod listing;
 mod prefs;
+mod single;
 
 use std::time::Duration;
 
@@ -20,18 +22,20 @@ use prefs::Prefs;
 
 slint::include_modules!();
 
+#[derive(Debug, Default, PartialEq)]
 struct Args {
     path: Option<String>,
     select: Option<String>,
+    new_window: bool,
 }
 
 fn parse_args() -> Args {
-    let mut args = Args { path: None, select: None };
+    let mut args = Args::default();
     let mut it = std::env::args().skip(1);
     while let Some(arg) = it.next() {
         match arg.as_str() {
             "--select" | "--selecionar" => args.select = it.next(),
-            "--nova-janela" => {}
+            "--nova-janela" => args.new_window = true,
             other if !other.starts_with("--") => args.path = Some(other.to_string()),
             _ => {}
         }
@@ -50,6 +54,10 @@ fn main() -> Result<(), slint::PlatformError> {
     // OLE na thread da janela: arrastar e soltar, área de transferência, menus do Shell.
     let _ole = ventude_win::ComApartment::ole();
     let args = parse_args();
+    let opening = ventude_win::instance::Opening::wait("Local\\VentudeExplorerAbrindo", 4000);
+    if !args.new_window && single::hand_over(&args) {
+        return Ok(());
+    }
     let store = ventude_core::Store::open_default().map_err(|e| eprintln!("sem o banco do Ventude: {e}")).ok();
     let prefs = Prefs::load(store.as_ref());
 
@@ -82,7 +90,7 @@ fn main() -> Result<(), slint::PlatformError> {
     });
 
     ui.show()?;
-    attach_native(ui.as_weak(), select, 0);
+    attach_native(ui.as_weak(), select, opening, 0);
 
     let timer = slint::Timer::default();
     timer.start(slint::TimerMode::Repeated, Duration::from_millis(150), || with_app(|app| app.tick()));
@@ -98,11 +106,11 @@ fn main() -> Result<(), slint::PlatformError> {
 /// A janela nativa só nasce quando o laço de eventos começa: até lá, tenta de novo a cada quadro.
 /// Com ela: estilo do Windows 11, alvo de soltar arquivos e o início de verdade (sem ela depois de
 /// ~2 s, segue sem os extras do Windows).
-fn attach_native(weak: slint::Weak<MainWindow>, select: Option<String>, tries: u32) {
+fn attach_native(weak: slint::Weak<MainWindow>, select: Option<String>, opening: Option<ventude_win::instance::Opening>, tries: u32) {
     let Some(ui) = weak.upgrade() else { return };
     let hwnd = window_handle(&ui).unwrap_or(0);
     if hwnd == 0 && tries < 120 {
-        slint::Timer::single_shot(Duration::from_millis(16), move || attach_native(weak, select, tries + 1));
+        slint::Timer::single_shot(Duration::from_millis(16), move || attach_native(weak, select, opening, tries + 1));
         return;
     }
     if hwnd != 0 {
@@ -129,6 +137,9 @@ fn attach_native(weak: slint::Weak<MainWindow>, select: Option<String>, tries: u
             app.navigate(&path);
         }
     });
+    // Pronta para atender os próximos pedidos: a trava pode sair.
+    single::serve();
+    drop(opening);
 }
 
 fn wire(ui: &MainWindow) {

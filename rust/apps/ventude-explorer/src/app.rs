@@ -1778,6 +1778,23 @@ impl App {
         }
     }
 
+    /// Pedido de fora (ilha, busca, Doca): a aba que já mostra a pasta; senão o Início aberto vai
+    /// para ela; senão uma aba nova. Sem pasta, a janela só vem para a frente.
+    pub fn open_request(&mut self, path: Option<String>, select: Option<String>) {
+        let Some(target) = select.or(path).map(|p| Self::normalize(&p)).filter(|p| !p.is_empty()) else { return };
+        self.menu_close();
+        let file = Path::new(&target).is_file();
+        let folder = if file { Path::new(&target).parent().map(|p| p.to_string_lossy().into_owned()).unwrap_or_default() } else { target.clone() };
+        if let Some(i) = self.tabs.iter().position(|t| t.path.eq_ignore_ascii_case(&folder)) {
+            self.select_tab(i);
+        } else if Path::new(&folder).is_dir() && !self.current().is_empty() {
+            self.new_tab(&folder, true);
+        }
+        if file || !self.current().eq_ignore_ascii_case(&folder) {
+            self.navigate(&target);
+        }
+    }
+
     pub fn select_tab(&mut self, index: usize) {
         if index >= self.tabs.len() || index == self.active {
             return;
