@@ -10,7 +10,7 @@
 ## Versão 4.0.0: o Ventude inteiro em Rust
 
 - [x] **Python fora**: o app, os testes `pytest`, o PyInstaller (`ventude.spec`), o `pyproject.toml`/`uv.lock` e os scripts de apoio (ícones, capturas, versão) saíram. O repositório é o workspace Cargo em `rust/`, o README, os docs e o empacotamento.
-- [x] **Release só em Rust**: `release.yml` roda `cargo test` + `clippy -D warnings`, compila `Ventude.exe` e `ventude-explorer.exe`, testa se o app abre, gera o instalador e publica. A versão sai de `rust/Cargo.toml` por `scripts/stamp_version.ps1`. O `ci.yml` faz o mesmo nos pull requests, sem publicar.
+- [x] **Release só em Rust**: `release.yml` roda `cargo test` + `clippy -D warnings`, compila `Ventude.exe` e `ventude-explorer.exe`, testa se o app abre, gera o instalador e publica. A versão sai de `rust/Cargo.toml` por `scripts/stamp_version.ps1`. O `ci.yml` roda os testes e o clippy nos pull requests.
 - [x] **Sem Visual C++ Redistributable**: o runtime do C/C++ é ligado estático (`rust/.cargo/config.toml`), então os dois `.exe` só dependem de DLLs do próprio Windows.
 - [x] **Atualização a partir do Python**: a 2.1 e a 3.0 instaladas acham a 4.0 em `releases/latest` e se atualizam sozinhas; o instalador apaga a pasta `_internal` do PyInstaller. Ajustes e dados são os mesmos (`%APPDATA%\Ventude\ventude.db`, `LAYOUT_VERSION` 9).
 - [x] **3.0 portada para o Rust**: paleta "Brisa" (gradiente menta → céu, vidro, aurora no alto da ilha aberta, mola ao abrir), abas em grupos com indicador deslizante e Ctrl + 1..9, Controles em 8 teclas (com Conta-gotas e Texto da tela) e com porta no cabeçalho da ilha, na ponta da Doca e no rodapé do Lançador, Ajustes na ordem nova.
