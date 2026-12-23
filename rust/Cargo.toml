@@ -3,7 +3,7 @@ resolver = "3"
 members = ["crates/ventude-core", "crates/ventude-win", "crates/ventude-limits", "crates/ventude-surface", "crates/ventude-services", "apps/ventude-explorer", "apps/ventude"]
 
 [workspace.package]
-version = "4.0.0"
+version = "4.1.0"
 edition = "2024"
 license = "MIT"
 rust-version = "1.90"
@@ -51,10 +51,27 @@ version = "0.101"
 
 [profile.release]
 opt-level = 3
-lto = true
-codegen-units = 1
+# "thin" com 16 unidades compila várias vezes mais rápido que o LTO completo, por ~5 MB a mais no .exe
+lto = "thin"
+codegen-units = 16
 strip = true
 debug = false
 
 [profile.dev.package."*"]
 opt-level = 2
+
+# Testes e clippy no GitHub (`--profile ci`): dependências sem otimizar e sem símbolos compilam bem
+# mais rápido que no dev. A criptografia continua otimizada, senão os testes da pasta privativa arrastam.
+[profile.ci]
+inherits = "dev"
+debug = false
+incremental = false
+
+[profile.ci.package."*"]
+opt-level = 0
+
+[profile.ci.package.argon2]
+opt-level = 3
+
+[profile.ci.package.blake2]
+opt-level = 3

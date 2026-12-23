@@ -4,10 +4,11 @@
 use std::cell::RefCell;
 use std::collections::HashMap;
 use std::sync::mpsc::{self, Receiver, RecvTimeoutError, Sender};
+use std::rc::Rc;
 use std::time::{Duration, Instant};
 
 use chrono::{Datelike, Local, NaiveDate, Timelike};
-use slint::{Color, ComponentHandle, Image, ModelRc, Rgba8Pixel, SharedPixelBuffer, SharedString, Timer, TimerMode, VecModel};
+use slint::{Color, ComponentHandle, Image, Model, ModelRc, Rgba8Pixel, SharedPixelBuffer, SharedString, Timer, TimerMode, VecModel};
 use ventude_core::config::Settings;
 use ventude_core::{Store, apps, fmt, paths};
 use ventude_limits::{Report, Window};
@@ -21,7 +22,7 @@ use crate::host::{Host, HostEvent};
 use crate::ipc;
 use crate::limits::{Event, Job, Limits};
 use crate::{
-    AppVolume, DayData, DayWeather, DeviceData, EventData, HourWeather, Island, LimitData, MediaData, MenuItem, MetricData, RingData, RowData,
+    AppVolume, CalDay, CalEvent, DayData, DayWeather, DeviceData, EventData, HourWeather, Island, LimitData, MediaData, MenuItem, MetricData, RingData, RowData,
     QuickTile, TabData, TaskData, TrayMenu, WeatherData,
 };
 
@@ -45,7 +46,7 @@ const PAGES: &[(&str, &str, &str)] = &[
     ("audio", "Áudio", "volume"),
     ("shortcuts", "Atalhos", "apps"),
     ("shelf", "Estante", "inbox"),
-    ("agenda", "Agenda", "calendar"),
+    ("agenda", "Calendário", "calendar"),
     ("tasks", "Tarefas", "check-square"),
     ("weather", "Clima", "cloud-sun"),
     ("market", "Mercado", "chart"),
@@ -149,6 +150,32 @@ fn activate(window: &slint::Window) {
     }
 }
 
+const MASTER: &str = "\0master";
+const MIC: &str = "\0mic";
+/// Por quanto tempo uma leitura do Windows não mexe no volume que a pessoa acabou de mudar.
+const AUDIO_HOLD: Duration = Duration::from_millis(300);
+
+/// Atualiza o mixer sem recriar as linhas: a ordem da tela fica, os novos entram no fim, os que
+/// fecharam saem, e o volume de quem está sendo mexido (`held`) não volta atrás.
+fn merge_apps(shown: &VecModel<AppVolume>, mut fresh: Vec<AppVolume>, held: impl Fn(&str) -> bool) {
+    for row in (0..shown.row_count()).rev() {
+        let Some(old) = shown.row_data(row) else { continue };
+        match fresh.iter().position(|a| a.key == old.key) {
+            None => drop(shown.remove(row)),
+            Some(i) => {
+                let mut new = fresh.remove(i);
+                if held(&new.key) {
+                    (new.level, new.muted) = (old.level, old.muted);
+                }
+                if new != old {
+                    shown.set_row_data(row, new);
+                }
+            }
+        }
+    }
+    shown.extend(fresh);
+}
+
 fn model<T: Clone + 'static>(items: Vec<T>) -> ModelRc<T> {
     ModelRc::new(VecModel::from(items))
 }
@@ -192,6 +219,15 @@ struct App {
     ui: slint::Weak<Island>,
     store: Option<Store>,
     settings: Settings,
+    /// Linhas do mixer (sempre o mesmo modelo: trocá-lo solta a barra no meio do arrasto).
+    apps_model: Rc<VecModel<AppVolume>>,
+    /// App do mixer → chave do ícone no cache do Lançador.
+    app_icons: HashMap<String, String>,
+    /// Volumes mexidos há pouco pela tela.
+    audio_hold: HashMap<String, Instant>,
+    /// Mês e dia abertos no calendário (None = hoje).
+    cal_month: Option<NaiveDate>,
+    cal_day: Option<NaiveDate>,
     limits: Limits,
     limits_status: String,
     media: Option<Media>,
@@ -294,6 +330,10 @@ fn event_when(day: NaiveDate, when: &str, today: NaiveDate) -> String {
         _ => fmt::long_date(day),
     };
     format!("{label} · {when}")
+}
+
+fn event_data(e: &ventude_core::store::Event, today: NaiveDate) -> EventData {
+    EventData { title: e.title.as_str().into(), when: event_when(e.day, &e.when(), today).into(), today: e.day == today, iso: e.day.to_string().into() }
 }
 
 /// Capa do álbum (PNG/JPEG) reduzida para 160 px.
@@ -696,25 +736,28 @@ impl App {
             .map(|i| {
                 let day = monday + chrono::Duration::days(i);
                 let days = busy.entry((day.year(), day.month())).or_insert_with(|| store.days_with_events(day.year(), day.month()).unwrap_or_default());
-                DayData { letter: fmt::WEEKDAYS_LETTER[i as usize].into(), day: day.day() as i32, today: day == today, busy: days.contains(&day.day()) }
+                DayData { letter: fmt::WEEKDAYS_LETTER[i as usize].into(), day: day.day() as i32, today: day == today, busy: days.contains(&day.day()), iso: day.to_string().into() }
             })
             .collect();
         ui.set_week(model(week));
 
         match store.next_event(None).ok().flatten() {
             Some(e) => {
-                ui.set_next_event(EventData { title: e.title.as_str().into(), when: event_when(e.day, &e.when(), today).into(), today: e.day == today });
+                ui.set_next_event(event_data(&e, today));
                 ui.set_has_event(true);
             }
             None => ui.set_has_event(false),
         }
         let agenda: Vec<EventData> = store
-            .upcoming_events(Some(today), 14)
+            .upcoming_events(Some(today), 30)
             .unwrap_or_default()
-            .into_iter()
-            .map(|e| EventData { title: e.title.as_str().into(), when: event_when(e.day, &e.when(), today).into(), today: e.day == today })
+            .iter()
+            .filter(|e| e.day > today || e.end.or(e.start).is_none_or(|t| t >= Local::now().time()))
+            .take(3)
+            .map(|e| event_data(e, today))
             .collect();
         ui.set_agenda(model(agenda));
+        self.sync_calendar();
 
         let mut items = Vec::new();
         for list in store.lists().unwrap_or_default() {
@@ -727,6 +770,75 @@ impl App {
         ui.set_pending(pending as i32);
     }
 
+    /// O mês aberto (6 semanas, de segunda a domingo) e os compromissos do dia escolhido.
+    fn sync_calendar(&self) {
+        let (Some(ui), Some(store)) = (self.ui(), self.store.as_ref()) else { return };
+        let today = Local::now().date_naive();
+        let selected = self.cal_day.unwrap_or(today);
+        let month = self.cal_month.unwrap_or(selected);
+        let mut busy: HashMap<(i32, u32), Vec<u32>> = HashMap::new();
+        let cells: Vec<CalDay> = fmt::month_grid(month)
+            .into_iter()
+            .map(|day| {
+                let key = (day.year(), day.month());
+                let days = busy.entry(key).or_insert_with(|| store.days_with_events(key.0, key.1).unwrap_or_default());
+                CalDay {
+                    iso: day.to_string().into(),
+                    day: day.day() as i32,
+                    in_month: key == (month.year(), month.month()),
+                    today: day == today,
+                    selected: day == selected,
+                    busy: days.contains(&day.day()),
+                }
+            })
+            .collect();
+        ui.set_cal_title(fmt::month_title(month.year(), month.month()).into());
+        ui.set_cal_days(model(cells));
+        let near = match (selected - today).num_days() {
+            0 => "Hoje · ".to_string(),
+            1 => "Amanhã · ".to_string(),
+            -1 => "Ontem · ".to_string(),
+            _ => String::new(),
+        };
+        ui.set_cal_day_title(fmt::weekday_name(selected).into());
+        ui.set_cal_day_detail(format!("{near}{} de {}", fmt::long_date(selected), selected.year()).into());
+        let events = store.events_on(selected).unwrap_or_default();
+        ui.set_cal_events(model(events.iter().map(|e| CalEvent { id: e.id as i32, title: e.title.as_str().into(), when: e.when().into() }).collect()));
+    }
+
+    fn calendar(&mut self, command: &str) {
+        let today = Local::now().date_naive();
+        let month = self.cal_month.or(self.cal_day).unwrap_or(today);
+        match command {
+            "prev" => self.cal_month = month.checked_sub_months(chrono::Months::new(1)),
+            "next" => self.cal_month = month.checked_add_months(chrono::Months::new(1)),
+            "today" => (self.cal_month, self.cal_day) = (None, None),
+            _ => {
+                if let Some(day) = command.strip_prefix("day:").and_then(|d| d.parse().ok()) {
+                    (self.cal_month, self.cal_day) = (Some(day), Some(day));
+                }
+            }
+        }
+        self.sync_calendar();
+    }
+
+    /// Cria no dia aberto do calendário; devolve o problema para mostrar ("" = criado).
+    fn add_calendar_event(&mut self, title: &str, time: &str) -> String {
+        if title.trim().is_empty() {
+            return String::new();
+        }
+        let Ok((start, end)) = command::parse_times(time) else {
+            return "Horário inválido. Use 14h, 14:30 ou 9-10.".into();
+        };
+        let day = self.cal_day.unwrap_or_else(|| Local::now().date_naive());
+        let saved = self.store.as_ref().map(|s| s.add_event(title, day, start, end));
+        self.load_panel();
+        match saved {
+            Some(Ok(_)) => String::new(),
+            _ => "Não deu para salvar o compromisso.".into(),
+        }
+    }
+
     /// Teste: o Início com dados fictícios (nada da máquina).
     fn demo_home(&mut self, music: bool) {
         let Some(ui) = self.ui() else { return };
@@ -734,7 +846,7 @@ impl App {
         launcher::later(Duration::from_millis(300), move |app| app.demo_home(music));
         ui.set_greeting("Boa tarde, Ana".into());
         ui.set_has_event(true);
-        ui.set_next_event(EventData { title: "Dentista".into(), when: "Amanhã · 14:00".into(), today: false });
+        ui.set_next_event(EventData { title: "Dentista".into(), when: "Amanhã · 14:00".into(), ..Default::default() });
         let ias = [("Claude", "Sessão de 5h", 38.0, "claude"), ("Gemini", "Pro", 24.0, "antigravity"), ("Grok", "Semana", 72.0, "grok"), ("Cursor", "Plano", 93.0, "cursor")];
         let limits: Vec<LimitData> = ias
             .iter()
@@ -773,7 +885,6 @@ impl App {
     fn toggle_task(&self, id: i32) {
         let Some(store) = self.store.as_ref() else { return };
         let done = self.ui().and_then(|ui| {
-            use slint::Model;
             ui.get_tasks().iter().find(|t| t.id == id).map(|t| t.done)
         });
         if let Some(done) = done {
@@ -1320,14 +1431,20 @@ impl App {
 
     // ---------- som ----------
 
-    fn on_audio(&self, state: AudioState) {
+    fn on_audio(&mut self, state: AudioState) {
         let Some(ui) = self.ui() else { return };
+        // Quem está sendo mexido agora fica com o valor da tela: a leitura pode vir atrasada.
+        self.audio_hold.retain(|_, at| at.elapsed() < AUDIO_HOLD);
+        if !self.audio_hold.contains_key(MASTER) {
+            ui.set_master(state.master.unwrap_or(0.0));
+            ui.set_master_muted(state.master_muted);
+        }
+        if !self.audio_hold.contains_key(MIC) {
+            ui.set_mic(state.mic.unwrap_or(0.0));
+            ui.set_mic_muted(state.mic_muted);
+        }
         ui.set_has_master(state.master.is_some());
-        ui.set_master(state.master.unwrap_or(0.0));
-        ui.set_master_muted(state.master_muted);
         ui.set_has_mic(state.mic.is_some());
-        ui.set_mic(state.mic.unwrap_or(0.0));
-        ui.set_mic_muted(state.mic_muted);
         self.refresh_controls();
         let devices = |list: &[audio::Device]| -> ModelRc<DeviceData> {
             model(
@@ -1343,12 +1460,118 @@ impl App {
         };
         ui.set_outputs(devices(&state.outputs));
         ui.set_inputs(devices(&state.inputs));
-        let apps: Vec<AppVolume> = state
-            .sessions
-            .iter()
-            .map(|a| AppVolume { key: a.key.as_str().into(), name: a.name.as_str().into(), level: a.level, muted: a.muted, active: a.active })
-            .collect();
-        ui.set_apps(model(apps));
+        let mut apps = Vec::new();
+        for a in &state.sessions {
+            let (key, icon) = self.launcher.image("app", &a.path);
+            apps.push((
+                key,
+                AppVolume {
+                    key: a.key.as_str().into(),
+                    name: a.name.as_str().into(),
+                    level: a.level,
+                    muted: a.muted,
+                    active: a.active,
+                    system: a.system,
+                    has_icon: icon.is_some(),
+                    icon: icon.unwrap_or_default(),
+                },
+            ));
+        }
+        self.app_icons = apps.iter().map(|(icon, a)| (a.key.to_string(), icon.clone())).collect();
+        let hold = &self.audio_hold;
+        merge_apps(&self.apps_model, apps.into_iter().map(|(_, a)| a).collect(), |key| hold.contains_key(key));
+    }
+
+    /// O ícone de um app do mixer chegou.
+    pub fn mixer_icon(&mut self, icon: &str, image: &Image) {
+        for row in 0..self.apps_model.row_count() {
+            if let Some(mut app) = self.apps_model.row_data(row)
+                && self.app_icons.get(app.key.as_str()).is_some_and(|k| k == icon)
+            {
+                app.icon = image.clone();
+                app.has_icon = true;
+                self.apps_model.set_row_data(row, app);
+            }
+        }
+    }
+
+    /// Volume ou mudo pela tela: mostra na hora e manda para o Windows.
+    fn change_volume(&mut self, key: &str, level: Option<f32>, mute: Option<bool>) {
+        let Some(ui) = self.ui() else { return };
+        self.audio_hold.insert(key.to_string(), Instant::now());
+        let muted = mute.unwrap_or(false);
+        match key {
+            MASTER => {
+                if let Some(v) = level {
+                    ui.set_master(v);
+                }
+                ui.set_master_muted(muted);
+                self.audio(level.map_or(audio::Command::MasterMute(muted), audio::Command::Master));
+            }
+            MIC => {
+                if let Some(v) = level {
+                    ui.set_mic(v);
+                    self.audio(audio::Command::Mic(v));
+                } else {
+                    ui.set_mic_muted(muted);
+                    self.audio(audio::Command::MicMute(muted));
+                }
+            }
+            _ => {
+                for row in 0..self.apps_model.row_count() {
+                    if let Some(mut app) = self.apps_model.row_data(row)
+                        && app.key == key
+                    {
+                        app.level = level.unwrap_or(app.level);
+                        app.muted = muted;
+                        self.apps_model.set_row_data(row, app);
+                    }
+                }
+                let key = key.to_string();
+                self.audio(level.map_or(audio::Command::SessionMute(key.clone(), muted), |v| audio::Command::Session(key, v)));
+            }
+        }
+    }
+
+    /// Teste: um mixer fictício relido a cada 150 ms com a ordem e quem está tocando mudando
+    /// (o pior caso para quem está arrastando). Nada chega ao som de verdade.
+    fn demo_mixer(&mut self, turn: u32) {
+        self.audio = None;
+        let app = |name: &str, path: &str, level: f32, active: bool| audio::AppSession {
+            key: name.to_lowercase(),
+            name: name.into(),
+            path: path.into(),
+            pids: vec![1],
+            level,
+            muted: false,
+            active,
+            system: path.is_empty(),
+        };
+        let mut sessions = vec![
+            app("Explorador", r"C:\Windows\explorer.exe", 0.8, turn.is_multiple_of(2)),
+            app("Bloco de Notas", r"C:\Windows\notepad.exe", 0.35, turn.is_multiple_of(3)),
+            app("Registro", r"C:\Windows\regedit.exe", 1.0, false),
+            app("Sons do sistema", "", 0.6, false),
+        ];
+        for s in &mut sessions {
+            if let Some(shown) = self.apps_model.iter().find(|a| a.key == s.key.as_str()) {
+                (s.level, s.muted) = (shown.level, shown.muted);
+            }
+        }
+        if turn % 2 == 1 {
+            sessions.reverse();
+        }
+        let device = |id: &str, name: &str, flow, default| audio::Device { id: id.into(), name: name.into(), flow, default };
+        self.on_audio(AudioState {
+            outputs: vec![device("a", "Alto-falantes (Placa de som)", "render", true), device("b", "Fones de ouvido (Bluetooth)", "render", false)],
+            inputs: vec![device("c", "Microfone (Webcam)", "capture", true)],
+            master: Some(0.5),
+            master_muted: false,
+            mic: Some(0.7),
+            mic_muted: false,
+            sessions,
+        });
+        launcher::later(Duration::from_millis(150), move |app| app.demo_mixer(turn + 1));
     }
 
     fn audio(&self, command: audio::Command) {
@@ -1426,6 +1649,11 @@ impl App {
         }
         self.sync_hw_mode();
         self.sync_hardware();
+        if tab == "audio" {
+            // reabrir a aba reordena (quem está tocando primeiro); aberta, a ordem não muda
+            self.apps_model.clear();
+            self.audio(audio::Command::Refresh);
+        }
         self.audio(audio::Command::Watch(tab == "audio"));
         match tab {
             "market" => self.refresh_feed("market", false),
@@ -1949,6 +2177,8 @@ pub fn run() -> Result<(), slint::PlatformError> {
     let store = Store::open_default().map_err(|e| log::warn!("banco: {e}")).ok();
     let settings = store.as_ref().and_then(|s| s.load_settings().ok()).unwrap_or_default();
     let ui = Island::new()?;
+    let apps_model = Rc::new(VecModel::<AppVolume>::default());
+    ui.set_apps(ModelRc::from(apps_model.clone()));
     let (hw, hw_rx) = mpsc::channel();
     hardware_worker(hw_rx);
 
@@ -1979,6 +2209,11 @@ pub fn run() -> Result<(), slint::PlatformError> {
     let app = App {
         ui: ui.as_weak(),
         store,
+        apps_model: apps_model.clone(),
+        app_icons: HashMap::new(),
+        audio_hold: HashMap::new(),
+        cal_month: None,
+        cal_day: None,
         settings,
         limits,
         limits_status: String::new(),
@@ -2064,6 +2299,8 @@ pub fn run() -> Result<(), slint::PlatformError> {
 
     ui.on_opened(|| {
         with_app(move |app| {
+            // o calendário sempre reabre em hoje
+            (app.cal_month, app.cal_day) = (None, None);
             app.load_panel();
             if let Some(ui) = app.ui() {
                 ui.set_night_light(ventude_win::nightlight::state().unwrap_or(false));
@@ -2085,6 +2322,16 @@ pub fn run() -> Result<(), slint::PlatformError> {
             }
         })
     });
+    ui.on_calendar(|command| with_app(move |app| app.calendar(&command)));
+    ui.on_add_event(|title, time| with_app_ret(|app| app.add_calendar_event(&title, &time)).unwrap_or_default().into());
+    ui.on_delete_event(|id| {
+        with_app(move |app| {
+            if let Some(store) = app.store.as_ref() {
+                let _ = store.remove_event(id as i64);
+            }
+            app.load_panel();
+        })
+    });
     ui.on_refresh_limits(|| with_app(App::refresh_limits));
     ui.on_tab_changed(|tab| with_app(move |app| app.tab_changed(&tab)));
     ui.on_media_command(|c| with_app(move |app| app.media_command(&c)));
@@ -2094,18 +2341,18 @@ pub fn run() -> Result<(), slint::PlatformError> {
     ui.on_tab_key(|text| with_app_ret(move |app| app.tab_key(&text)).unwrap_or(false));
     ui.on_pill_wheel(|step| with_app(move |app| app.pill_wheel(step)));
     ui.on_seek(|v| with_app(move |app| app.seek(v)));
-    ui.on_set_master(|v| with_app(move |app| app.audio(audio::Command::Master(v))));
+    ui.on_set_master(|v| with_app(move |app| app.change_volume(MASTER, Some(v), None)));
     ui.on_toggle_master_mute(|| {
         with_app(move |app| {
             let muted = app.ui().is_some_and(|u| u.get_master_muted());
-            app.audio(audio::Command::MasterMute(!muted));
+            app.change_volume(MASTER, None, Some(!muted));
         })
     });
-    ui.on_set_mic(|v| with_app(move |app| app.audio(audio::Command::Mic(v))));
+    ui.on_set_mic(|v| with_app(move |app| app.change_volume(MIC, Some(v), None)));
     ui.on_toggle_mic_mute(|| with_app(move |app| app.audio(audio::Command::ToggleMic)));
     ui.on_set_default_device(|id| with_app(move |app| app.audio(audio::Command::Default(id.to_string()))));
-    ui.on_set_app_volume(|key, v| with_app(move |app| app.audio(audio::Command::Session(key.to_string(), v))));
-    ui.on_toggle_app_mute(|key, mute| with_app(move |app| app.audio(audio::Command::SessionMute(key.to_string(), mute))));
+    ui.on_set_app_volume(|key, v| with_app(move |app| app.change_volume(&key, Some(v), None)));
+    ui.on_toggle_app_mute(|key, mute| with_app(move |app| app.change_volume(&key, None, Some(mute))));
     ui.on_toggle_night_light(|| with_app(App::toggle_night_light));
     ui.on_toggle_caffeine(|| with_app(App::toggle_caffeine));
     ui.on_lock(|| {
@@ -2139,6 +2386,9 @@ pub fn run() -> Result<(), slint::PlatformError> {
                 }
                 if what.contains("controls") {
                     app.open_controls();
+                }
+                if what.contains("mixer") {
+                    app.demo_mixer(0);
                 }
                 if what.contains("demo") {
                     app.demo_home(what.contains("music"));
@@ -2254,4 +2504,27 @@ pub fn run() -> Result<(), slint::PlatformError> {
     });
     APP.with(|a| a.borrow_mut().take());
     Ok(())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn app(key: &str, level: f32) -> AppVolume {
+        AppVolume { key: key.into(), level, ..Default::default() }
+    }
+
+    fn shown(m: &VecModel<AppVolume>) -> Vec<(String, f32)> {
+        m.iter().map(|a| (a.key.to_string(), a.level)).collect()
+    }
+
+    #[test]
+    fn mixer_keeps_order_and_held_volume() {
+        let m = VecModel::from(vec![app("a", 0.9), app("b", 0.5), app("c", 0.1)]);
+        // leitura atrasada, em outra ordem, com um app novo e sem o "c"; "a" está sendo arrastado
+        merge_apps(&m, vec![app("d", 1.0), app("b", 0.4), app("a", 0.2)], |k| k == "a");
+        assert_eq!(shown(&m), vec![("a".into(), 0.9), ("b".into(), 0.4), ("d".into(), 1.0)]);
+        merge_apps(&m, vec![app("a", 0.2), app("b", 0.4), app("d", 1.0)], |_| false);
+        assert_eq!(shown(&m)[0], ("a".into(), 0.2));
+    }
 }

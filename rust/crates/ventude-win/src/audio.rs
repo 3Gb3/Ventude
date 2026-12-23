@@ -5,7 +5,7 @@
 //! thread própria e junta comandos seguidos (arrastar um slider aplica só o último valor).
 
 use std::sync::mpsc::{self, Receiver, RecvTimeoutError, Sender};
-use std::time::Duration;
+use std::time::{Duration, Instant};
 
 use windows::Win32::Devices::FunctionDiscovery::PKEY_Device_FriendlyName;
 use windows::Win32::Media::Audio::Endpoints::IAudioEndpointVolume;
@@ -436,6 +436,13 @@ fn same_kind(a: &Command, b: &Command) -> bool {
     }
 }
 
+/// Espera depois do último passo do arrasto (maior que a proteção da tela).
+const SETTLE: Duration = Duration::from_millis(400);
+
+fn is_drag(command: &Command) -> bool {
+    matches!(command, Command::Master(_) | Command::Mic(_) | Command::Session(..))
+}
+
 fn run(rx: Receiver<Msg>, on_state: OnState) {
     unsafe {
         let _ = CoInitializeEx(None, COINIT_MULTITHREADED);
@@ -446,8 +453,13 @@ fn run(rx: Receiver<Msg>, on_state: OnState) {
     };
     let mut watching = false;
     let mut last: Option<AudioState> = None;
+    // Arrastando um volume: aplica na hora e só relê quando parar (reler tudo a cada passo trava a barra).
+    let mut settle: Option<Instant> = None;
     loop {
-        let timeout = if watching { Duration::from_millis(1500) } else { Duration::from_secs(3600) };
+        let mut timeout = if watching { Duration::from_millis(1500) } else { Duration::from_secs(3600) };
+        if let Some(at) = settle {
+            timeout = at.saturating_duration_since(Instant::now());
+        }
         let first = match rx.recv_timeout(timeout) {
             Ok(Msg::Stop) | Err(RecvTimeoutError::Disconnected) => return,
             Ok(Msg::Command(c)) => Some(c),
@@ -489,6 +501,13 @@ fn run(rx: Receiver<Msg>, on_state: OnState) {
         }
         if !watching && batch.iter().all(|c| matches!(c, Command::Watch(false))) {
             continue;
+        }
+        if !batch.is_empty() && batch.iter().all(is_drag) {
+            settle = Some(Instant::now() + SETTLE);
+            continue;
+        }
+        if settle.take().is_some() {
+            last = None; // o app pode ter recusado o volume: manda o estado mesmo igual ao anterior
         }
         let state = audio.read_state(watching);
         if last.as_ref() != Some(&state) {

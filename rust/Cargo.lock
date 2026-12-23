@@ -5404,7 +5404,7 @@ checksum = "accd4ea62f7bb7a82fe23066fb0957d48ef677f6eeb8215f372f52e48bb32426"
 
 [[package]]
 name = "ventude"
-version = "4.0.0"
+version = "4.1.0"
 dependencies = [
  "chrono",
  "embed-resource",
@@ -5427,7 +5427,7 @@ dependencies = [
 
 [[package]]
 name = "ventude-core"
-version = "4.0.0"
+version = "4.1.0"
 dependencies = [
  "aes-gcm",
  "argon2",
@@ -5445,7 +5445,7 @@ dependencies = [
 
 [[package]]
 name = "ventude-explorer"
-version = "4.0.0"
+version = "4.1.0"
 dependencies = [
  "embed-resource",
  "imagesize 0.14.0",
@@ -5461,7 +5461,7 @@ dependencies = [
 
 [[package]]
 name = "ventude-limits"
-version = "4.0.0"
+version = "4.1.0"
 dependencies = [
  "chrono",
  "log",
@@ -5477,7 +5477,7 @@ dependencies = [
 
 [[package]]
 name = "ventude-services"
-version = "4.0.0"
+version = "4.1.0"
 dependencies = [
  "chrono",
  "log",
@@ -5492,7 +5492,7 @@ dependencies = [
 
 [[package]]
 name = "ventude-surface"
-version = "4.0.0"
+version = "4.1.0"
 dependencies = [
  "log",
  "slint",
@@ -5501,7 +5501,7 @@ dependencies = [
 
 [[package]]
 name = "ventude-win"
-version = "4.0.0"
+version = "4.1.0"
 dependencies = [
  "crossbeam-channel",
  "log",

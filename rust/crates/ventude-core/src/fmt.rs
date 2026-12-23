@@ -142,6 +142,13 @@ pub fn weekday_name(day: NaiveDate) -> String {
     name
 }
 
+/// As 6 semanas (segunda a domingo) que mostram o mês de `day` num calendário.
+pub fn month_grid(day: NaiveDate) -> Vec<NaiveDate> {
+    let first = day - chrono::Duration::days(day.day0() as i64);
+    let monday = first - chrono::Duration::days(first.weekday().num_days_from_monday() as i64);
+    (0..42).map(|i| monday + chrono::Duration::days(i)).collect()
+}
+
 pub fn month_title(year: i32, month: u32) -> String {
     format!("{} {year}", capitalize(MONTHS[(month as usize).clamp(1, 12) - 1]))
 }
@@ -206,6 +213,14 @@ pub fn file_time(ts: f64, now: f64) -> String {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn month_grid_starts_on_monday() {
+        let d = |y, m, d| NaiveDate::from_ymd_opt(y, m, d).unwrap();
+        let grid = month_grid(d(2026, 12, 22)); // 1º de dezembro de 2026 é terça
+        assert_eq!((grid.len(), grid[0], grid[1], grid[41]), (42, d(2026, 11, 30), d(2026, 12, 1), d(2027, 1, 10)));
+        assert_eq!(month_grid(d(2027, 2, 28))[0], d(2027, 2, 1)); // mês que começa na segunda
+    }
 
     #[test]
     fn durations_and_dates() {

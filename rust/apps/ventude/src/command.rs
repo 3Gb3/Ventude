@@ -126,7 +126,7 @@ const TAB_WORDS: &[(&str, &str, &str, &[&str])] = &[
     ("limits", "IAs", "gauge", &["ias", "ia", "limites", "claude", "gemini", "grok"]),
     ("hardware", "Sistema", "cpu", &["sistema", "cpu", "gpu", "ram", "memória", "memoria", "rede", "hardware", "ping"]),
     ("audio", "Áudio", "volume", &["áudio", "audio", "som", "volume", "microfone", "mixer", "fones"]),
-    ("agenda", "Agenda", "calendar", &["agenda", "calendario", "calendário"]),
+    ("agenda", "Calendário", "calendar", &["agenda", "calendario", "calendário"]),
     ("tasks", "Tarefas", "check-square", &["tarefas", "todo"]),
     ("weather", "Clima", "sun", &["clima", "tempo", "previsao", "previsão"]),
     ("market", "Mercado", "chart", &["mercado", "ações", "acoes", "bolsa", "dolar", "dólar"]),

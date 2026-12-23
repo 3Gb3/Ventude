@@ -16,11 +16,42 @@ concurrency:
   group: release-main
   cancel-in-progress: false
 
+# Testes e compilação rodam ao mesmo tempo; só publica se os dois passarem.
 jobs:
+  testes:
+    if: github.ref == 'refs/heads/main'
+    runs-on: windows-latest
+    timeout-minutes: 60
+    env:
+      LIBCLANG_PATH: C:\Program Files\LLVM\bin
+    defaults:
+      run:
+        working-directory: rust
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          components: clippy
+
+      # Este é o cache que os PRs aproveitam (ci.yml usa a mesma shared-key).
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: rust
+          shared-key: testes
+
+      - name: Testes
+        run: cargo test --workspace --locked --profile ci
+
+      - name: Clippy
+        run: cargo clippy --workspace --all-targets --locked --profile ci -- -D warnings
+
   windows:
     if: github.ref == 'refs/heads/main'
     runs-on: windows-latest
     timeout-minutes: 60
+    outputs:
+      version: ${{ steps.version.outputs.version }}
     env:
       # O wreq (limites das IAs) compila a BoringSSL: CMake e LLVM já vêm na imagem do Windows; o
       # assembly fica desligado (rust/build/boringssl-noasm.cmake), então não precisa de NASM.
@@ -30,27 +61,22 @@ jobs:
         with:
           fetch-depth: 0
 
-      - uses: dtolnay/rust-toolchain@stable
-        with:
-          components: clippy
-
-      - uses: Swatinem/rust-cache@v2
-        with:
-          workspaces: rust
-
-      - name: Testes e clippy
-        working-directory: rust
-        run: |
-          cargo test --workspace
-          cargo clippy --workspace --all-targets -- -D warnings
-
+      # Antes de compilar: uma versão repetida falha aqui, em segundos, e não no fim.
       - name: Versão
         id: version
         shell: pwsh
         run: |
           $version = (./scripts/stamp_version.ps1).Trim()
+          if (git tag --list "v$version") { throw "A versão $version já foi publicada" }
           "version=$version" >> $env:GITHUB_OUTPUT
           Write-Host "Versão $version"
+
+      - uses: dtolnay/rust-toolchain@stable
+
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: rust
+          shared-key: release
 
       - name: Executáveis
         working-directory: rust
@@ -91,10 +117,31 @@ jobs:
           if ($LASTEXITCODE -ne 0) { throw "O Inno Setup falhou" }
           Get-Item dist\Ventude-Setup.exe | Format-List Name, Length
 
+      - uses: actions/upload-artifact@v4
+        with:
+          name: instalador
+          path: dist/Ventude-Setup.exe
+          compression-level: 0
+          retention-days: 7
+          if-no-files-found: error
+
+  publicar:
+    needs: [testes, windows]
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - uses: actions/download-artifact@v4
+        with:
+          name: instalador
+          path: dist
+
       - name: Notas da versão
-        shell: bash
         run: |
-          custom=".github/release-notes/${{ steps.version.outputs.version }}.md"
+          custom=".github/release-notes/${{ needs.windows.outputs.version }}.md"
           prev=$(git describe --tags --abbrev=0 --match 'v*' 2>/dev/null || true)
           if [ -f "$custom" ]; then
             cp "$custom" notes.md
@@ -107,11 +154,10 @@ jobs:
           cat notes.md
 
       - name: Publicar
-        shell: bash
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          v="${{ steps.version.outputs.version }}"
+          v="${{ needs.windows.outputs.version }}"
           gh release create "v$v" dist/Ventude-Setup.exe \
             --target "${{ github.sha }}" \
             --title "Ventude $v" \

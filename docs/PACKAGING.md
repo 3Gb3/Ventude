@@ -2,16 +2,16 @@
 
 ## Automático (recomendado)
 
-O workflow [`.github/workflows/release.yml`](../.github/workflows/release.yml) roda a cada push na `main`, num Windows do GitHub:
+O workflow [`.github/workflows/release.yml`](../.github/workflows/release.yml) roda a cada push na `main`, num Windows do GitHub. Os testes (passo 1) e a compilação (passos 2 a 5) rodam ao mesmo tempo, em jobs separados, e a publicação só acontece se os dois passarem:
 
-1. `cargo test --workspace` e `cargo clippy --workspace --all-targets -- -D warnings`.
+1. `cargo test` e `cargo clippy -- -D warnings` no workspace, com `--profile ci` (dependências sem otimizar: compila mais rápido).
 2. Calcula a versão com [`scripts/stamp_version.ps1`](../scripts/stamp_version.ps1): o primeiro build de uma linha X.Y usa a versão de `[workspace.package]` em `rust/Cargo.toml` (ex.: 4.0.0); os seguintes sobem só o último número, olhando as tags `vX.Y.*` que já existem.
 3. Compila `Ventude.exe` e `ventude-explorer.exe` em modo release (`--locked`), com a versão em `VENTUDE_VERSION` (aparece em Ajustes > Sobre e no log).
 4. Testa se o `Ventude.exe` abre: roda 12 s numa pasta de dados vazia e confere no log a linha "Ventude X.Y.Z iniciado" e a ausência de pânico.
 5. Gera `dist\Ventude-Setup.exe` com o Inno Setup (`packaging/installer.iss`).
 6. Publica a Release `vX.Y.Z` com o instalador e as mudanças desde a versão anterior.
 
-Só a `main` publica versões. Pull requests rodam o [`ci.yml`](../.github/workflows/ci.yml) (testes, clippy e build de release, sem publicar). O app instalado consulta `releases/latest` ao iniciar, oferece a atualização e confere o SHA-256 do instalador (o `digest` que o GitHub calcula para o arquivo) antes de rodá-lo.
+Só a `main` publica versões. Pull requests rodam o [`ci.yml`](../.github/workflows/ci.yml) (os mesmos testes e clippy, sem compilar em release nem publicar). O cache de dependências é gravado só pela `main` e reaproveitado pelos pull requests; quando o `Cargo.lock` ou a versão do Rust muda, a primeira rodada demora mais. O app instalado consulta `releases/latest` ao iniciar, oferece a atualização e confere o SHA-256 do instalador (o `digest` que o GitHub calcula para o arquivo) antes de rodá-lo.
 
 ## Manual (no Windows)
 

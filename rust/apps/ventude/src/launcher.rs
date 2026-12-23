@@ -897,6 +897,7 @@ impl App {
         let image = rgba_image(&rgba);
         l.images.insert(req.key.clone(), image.clone());
         self.pages_icon(&req.key, &image);
+        self.mixer_icon(&req.key, &image);
         let l = &mut self.launcher;
         for (row, key) in l.result_rows.icon.iter().enumerate() {
             if *key == req.key

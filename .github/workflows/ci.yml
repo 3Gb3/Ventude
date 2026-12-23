@@ -17,7 +17,11 @@ jobs:
   # "testes" é o check obrigatório da main (proteção do branch): não renomear.
   testes:
     runs-on: windows-latest
-    timeout-minutes: 40
+    timeout-minutes: 60
+    env:
+      # O wreq (limites das IAs) compila a BoringSSL: CMake e LLVM já vêm na imagem do Windows; o
+      # assembly fica desligado (rust/build/boringssl-noasm.cmake), então não precisa de NASM.
+      LIBCLANG_PATH: C:\Program Files\LLVM\bin
     defaults:
       run:
         working-directory: rust
@@ -26,22 +30,18 @@ jobs:
 
       - uses: dtolnay/rust-toolchain@stable
         with:
-          components: clippy, rustfmt
+          components: clippy
 
+      # Um PR não enxerga o cache de outro, só o da main: quem grava é o job "testes" do Release,
+      # com a mesma shared-key. A versão de release não é compilada aqui; o Release faz isso.
       - uses: Swatinem/rust-cache@v2
         with:
           workspaces: rust
+          shared-key: testes
+          save-if: false
 
-      # O wreq (limites das IAs) compila a BoringSSL: CMake e LLVM já vêm na imagem do Windows; o
-      # assembly fica desligado (rust/build/boringssl-noasm.cmake), então não precisa de NASM.
-      - name: Testes e clippy
-        env:
-          LIBCLANG_PATH: C:\Program Files\LLVM\bin
-        run: |
-          cargo test --workspace
-          cargo clippy --workspace --all-targets -- -D warnings
+      - name: Testes
+        run: cargo test --workspace --locked --profile ci
 
-      - name: Compila em release
-        env:
-          LIBCLANG_PATH: C:\Program Files\LLVM\bin
-        run: cargo build --release --locked -p ventude -p ventude-explorer
+      - name: Clippy
+        run: cargo clippy --workspace --all-targets --locked --profile ci -- -D warnings

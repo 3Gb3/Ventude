@@ -33,7 +33,7 @@ const MODULES: &[(&str, &str, &str)] = &[
     ("limits", "IAs", "Anéis e janelas de uso do Claude, Gemini, Grok, Codex, Cursor e Copilot."),
     ("hardware", "Sistema", "Processador, GPU, memória, disco, rede e bateria."),
     ("audio", "Áudio", "Volume de cada app, saída e microfone."),
-    ("agenda", "Agenda", "Compromissos e lembretes."),
+    ("agenda", "Calendário", "Mês, compromissos e lembretes."),
     ("tasks", "Tarefas", "Listas e tarefas do dia."),
     ("weather", "Clima", "Agora e os próximos dias."),
     ("market", "Mercado", "Bolsa, dólar e cripto."),
