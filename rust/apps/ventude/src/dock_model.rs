@@ -18,6 +18,7 @@ pub const EDGE_PX: i32 = 4;
 const GENERIC_WRAPPERS: [&str; 3] = ["update.exe", "launcher.exe", "bootstrap.exe"];
 const HELPER_WORDS: [&str; 6] = ["helper", "host", "broker", "runtime", "renderer", "launcher"];
 pub const EXPLORER: &str = r"C:\Windows\explorer.exe";
+pub const OWN_EXPLORER: &str = "ventude-explorer.exe";
 
 #[derive(Debug, Clone, PartialEq, Default)]
 pub struct DockItem {
@@ -186,6 +187,26 @@ pub fn find_matching_pin<'a>(
 ) -> Option<&'a Pin> {
     let wanted = signature(kind, label, target, resolve, families);
     pins.iter().find(|p| signatures_match(&wanted, &signature(&p.kind, &p.label, &p.target, resolve, families)))
+}
+
+/// As janelas do explorador do Ventude ficam no fixado dele; sem ele, no Explorador de Arquivos
+/// fixado (que abre o nosso); sem nenhum dos dois, num item próprio com o ícone do Ventude.
+pub fn group_own_explorer(pins: &[Pin], windows: &[WindowInfo], resolve: &dyn Fn(&str) -> Option<String>) -> Vec<WindowInfo> {
+    if !windows.iter().any(|w| basename(&w.exe) == OWN_EXPLORER) {
+        return windows.to_vec();
+    }
+    let ids: Vec<(String, String)> = pins.iter().map(|p| pin_identity(&p.kind, &p.target, resolve)).collect();
+    let home = ids
+        .iter()
+        .find(|(exe, _)| basename(exe) == OWN_EXPLORER)
+        .or_else(|| ids.iter().find(|(exe, id)| *exe == norm(EXPLORER) || id.eq_ignore_ascii_case("Microsoft.Windows.Explorer")));
+    windows
+        .iter()
+        .map(|w| match home {
+            Some((exe, app_id)) if basename(&w.exe) == OWN_EXPLORER => WindowInfo { exe: exe.clone(), app_id: app_id.clone(), ..w.clone() },
+            _ => w.clone(),
+        })
+        .collect()
 }
 
 /// Fixados primeiro (na ordem), depois os apps abertos em ordem estável (`order`).
@@ -376,6 +397,31 @@ mod tests {
         assert_eq!(package_family(r"C:\Windows\notepad.exe"), "");
         assert_eq!(friendly_label("Steam Client WebHelper", "Steam"), "Steam");
         assert_eq!(friendly_label("Notepad", "a.txt - Bloco de Notas"), "Notepad");
+    }
+
+    #[test]
+    fn own_explorer_joins_its_pin() {
+        let own = r"C:\Programs\Ventude\ventude-explorer.exe";
+        let resolve = |lnk: &str| lnk.contains("Ventude").then(|| own.to_string());
+        let ours = pin(1, "app", "Explorador do Ventude", r"C:\Menu\Explorador do Ventude.lnk");
+        let windows_pin = pin(2, "app", "Explorador de Arquivos", EXPLORER);
+        let store_pin = pin(3, "uwp", "Explorador de Arquivos", "Microsoft.Windows.Explorer");
+        let m = (0, 0, 1920, 1080);
+        let open = vec![win(10, own, "Início", "", m), win(11, r"C:\WINDOWS\Explorer.EXE", "Documentos", "", m)];
+        let build = |pins: &[Pin]| build_items(pins, &group_own_explorer(pins, &open, &resolve), &HashMap::new(), &[], &resolve, &name);
+        let hwnds = |item: &DockItem| item.windows.iter().map(|w| w.hwnd).collect::<Vec<_>>();
+        // só o nosso fixado: a janela acende ele, e a do Windows fica à parte
+        let items = build(std::slice::from_ref(&ours));
+        assert_eq!((items.len(), hwnds(&items[0]), hwnds(&items[1])), (2, vec![10], vec![11]));
+        // os dois fixados: cada um com a sua
+        let items = build(&[windows_pin.clone(), ours]);
+        assert_eq!((items.len(), hwnds(&items[0]), hwnds(&items[1])), (2, vec![11], vec![10]));
+        // só o do Windows fixado: junta com ele
+        assert_eq!(hwnds(&build(&[windows_pin])[0]), vec![10, 11]);
+        assert_eq!(hwnds(&build(&[store_pin])[0]), vec![10]);
+        // nada fixado: item próprio, com o nosso .exe
+        let items = build(&[]);
+        assert!(items.iter().any(|i| i.target == own && hwnds(i) == [10]));
     }
 
     #[test]

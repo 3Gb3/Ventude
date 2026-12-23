@@ -4,14 +4,6 @@
 
 use std::time::Instant;
 
-use windows::Win32::Foundation::{CloseHandle, ERROR_PIPE_CONNECTED, GENERIC_WRITE, GetLastError, HANDLE};
-use windows::Win32::Storage::FileSystem::{CreateFileW, FILE_FLAGS_AND_ATTRIBUTES, FILE_SHARE_NONE, OPEN_EXISTING, PIPE_ACCESS_INBOUND, ReadFile, WriteFile};
-use windows::Win32::System::Pipes::{
-    ConnectNamedPipe, CreateNamedPipeW, DisconnectNamedPipe, PIPE_READMODE_BYTE, PIPE_REJECT_REMOTE_CLIENTS, PIPE_TYPE_BYTE, PIPE_UNLIMITED_INSTANCES,
-    PIPE_WAIT,
-};
-use windows::core::HSTRING;
-
 pub const MAX_BYTES: usize = 4096;
 const MAX_PER_SECOND: usize = 5;
 
@@ -70,66 +62,12 @@ pub fn parse(payload: &[u8], recent: &mut Vec<Instant>, now: Instant) -> Message
 
 /// Escuta o canal numa thread; cada mensagem completa vai para `on_message`.
 pub fn serve(on_message: impl Fn(Vec<u8>) + Send + 'static) {
-    let spawned = std::thread::Builder::new().name("ventude-ipc".into()).spawn(move || {
-        let name = HSTRING::from(pipe_name());
-        loop {
-            let pipe = unsafe {
-                CreateNamedPipeW(
-                    &name,
-                    PIPE_ACCESS_INBOUND,
-                    PIPE_TYPE_BYTE | PIPE_READMODE_BYTE | PIPE_WAIT | PIPE_REJECT_REMOTE_CLIENTS,
-                    PIPE_UNLIMITED_INSTANCES,
-                    0,
-                    MAX_BYTES as u32,
-                    0,
-                    None,
-                )
-            };
-            if pipe.is_invalid() {
-                log::warn!("canal local: não deu para criar {}", pipe_name());
-                return;
-            }
-            let connected = unsafe { ConnectNamedPipe(pipe, None) }.is_ok() || unsafe { GetLastError() } == ERROR_PIPE_CONNECTED;
-            if connected {
-                let payload = read_all(pipe);
-                on_message(payload);
-            }
-            unsafe {
-                let _ = DisconnectNamedPipe(pipe);
-                let _ = CloseHandle(pipe);
-            }
-        }
-    });
-    if let Err(e) = spawned {
-        log::warn!("canal local: {e}");
-    }
-}
-
-fn read_all(pipe: HANDLE) -> Vec<u8> {
-    let mut payload = Vec::new();
-    let mut buf = [0u8; 1024];
-    while payload.len() <= MAX_BYTES + 64 {
-        let mut read = 0u32;
-        if unsafe { ReadFile(pipe, Some(&mut buf), Some(&mut read), None) }.is_err() || read == 0 {
-            break; // o cliente fechou (ERROR_BROKEN_PIPE)
-        }
-        payload.extend_from_slice(&buf[..read as usize]);
-    }
-    payload
+    ventude_win::pipe::serve(pipe_name(), MAX_BYTES, on_message);
 }
 
 /// Manda `payload` para o Ventude que já está aberto. `false` se ninguém escuta.
 pub fn send(payload: &[u8]) -> bool {
-    unsafe {
-        let Ok(pipe) = CreateFileW(&HSTRING::from(pipe_name()), GENERIC_WRITE.0, FILE_SHARE_NONE, None, OPEN_EXISTING, FILE_FLAGS_AND_ATTRIBUTES(0), None)
-        else {
-            return false;
-        };
-        let mut written = 0u32;
-        let ok = WriteFile(pipe, Some(payload), Some(&mut written), None).is_ok();
-        let _ = CloseHandle(pipe);
-        ok
-    }
+    ventude_win::pipe::send(&pipe_name(), payload)
 }
 
 /// `ventude notify --title T --text M --icon I --seconds S` (ou `ventude notify "Título" "Texto"`).

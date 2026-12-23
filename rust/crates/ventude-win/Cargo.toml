@@ -17,6 +17,7 @@ features = [
     "Win32_System_SystemInformation",
     "Win32_System_ProcessStatus",
     "Win32_System_Performance",
+    "Win32_System_Pipes",
     "Win32_NetworkManagement_Ndis",
     "Win32_System_Variant",
     "Storage_Streams",
